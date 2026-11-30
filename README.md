@@ -38,6 +38,23 @@ workspace already built.
 docker build --target robot -t ros2-rover:robot .
 ```
 
+The ESP32 talks to ROS 2 through the micro-ROS agent, which runs in its own
+container (the official image, pinned in `docker/agent.sh`). On the Pi or a
+Linux laptop:
+
+```bash
+docker/agent.sh serial /dev/ttyUSB0   # ESP32 on USB; add the baud rate if not 115200
+docker/agent.sh udp                   # ESP32 on Wi-Fi, UDP port 8888
+```
+
+The baud rate and port must match the firmware. The ESP32's topics then show
+up in `ros2 topic list` on that machine, for example inside `docker/run.sh`.
+To test the agent without an ESP32 (macOS works too):
+
+```bash
+docker/test_agent.sh   # micro-ROS demo client through the agent, both directions
+```
+
 Lint and secret checks run on every commit through pre-commit:
 
 ```bash

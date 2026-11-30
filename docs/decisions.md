@@ -58,6 +58,35 @@ CI builds both images natively on GitHub's amd64 and arm64 runners (arm64
 matches the Pi; arm64 runners are free for public repos), caches layers in
 the GitHub Actions cache, and runs `docker/build_and_test.sh` inside `dev`.
 
+## 2026-11-30: micro-ROS agent
+
+**Proposed** by MM (plan task MM-4). The agent runs from the official
+`microros/micro-ros-agent:jazzy` image, pinned by digest, started with
+`docker/agent.sh serial DEVICE [BAUD]` or `docker/agent.sh udp [PORT]`.
+Why not in our image: `micro_ros_agent` is not in the Jazzy apt repo, so it
+would need a source build with micro_ros_setup in every image build; the
+official image is published for amd64 and arm64. To update the agent, change
+the digest in `docker/agent.sh` and run `docker/test_agent.sh`.
+
+- The container uses the host network: the ESP32 reaches the agent at the
+  host's address, and the agent talks DDS with ROS 2 nodes on that host,
+  including ones in other containers.
+- Baud rate and UDP port must match the firmware; L-1 settles them. The UDP
+  default is 8888. Without BAUD the agent uses its own default, 115200.
+- Linux hosts only (the Pi or a Linux laptop). On macOS, Docker runs
+  containers in a Linux VM: USB serial is not passed through, and with the
+  host network the agent listens on the VM's network, not the Mac's. Not
+  tested with a real ESP32 there. `docker/test_agent.sh` works on macOS.
+- `docker/test_agent.sh` checks the agent with micro-ROS's `ping_pong` demo
+  built for Linux (`docker/agent-test/`): pings reach ROS 2, a ping from
+  ROS 2 gets an answer, and nothing arrives once the agent stops.
+- Found while testing, for MM-6: two ROS 2 containers that both use
+  `--net=host` exchange no data unless they also share IPC (`--ipc=host`),
+  because Fast DDS uses shared memory for peers on the same host. The agent
+  image turns shared memory off for the agent, so this does not affect it.
+  Containers on the default bridge network talk to each other and to the
+  agent on the same machine.
+
 ## 2026-11-29: The pre-kickoff draft is reference only
 
 **Accepted** by MM. Before the team kickoff, MM ran a session that drafted all

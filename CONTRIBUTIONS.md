@@ -16,6 +16,10 @@ Lead: SP. Team of 3; each person owns one workstream.
 - 2026-11-30: Dev and CI Docker image (plan task MM-2): `Dockerfile` with
   `robot` and `dev` targets, `docker/` scripts, and CI that builds both
   images on amd64 and arm64 and tests the workspace inside `dev`.
+- 2026-11-30: micro-ROS agent for bench tests (plan task MM-4, laptop part):
+  `docker/agent.sh` runs the official agent image over serial or UDP;
+  `docker/test_agent.sh` and `docker/agent-test/` test it end to end with
+  micro-ROS's demo client.
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 

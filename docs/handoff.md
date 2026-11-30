@@ -3,6 +3,39 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: MM drove (MM-4)
+
+Branch: `mm/feat/microros-agent` (stacked on `mm/feat/docker-image`). Plan
+task MM-4, laptop part.
+
+**Done**
+- Draft PR #1 (MM-2, Docker image) is open; its CI passed on amd64 and arm64.
+- `docker/agent.sh`: runs the official micro-ROS agent image, pinned by
+  digest, over serial (`--device`) or UDP, on the host network.
+- `docker/test_agent.sh` with `docker/agent-test/` (micro-ROS's `ping_pong`
+  demo built for Linux): passes locally on arm64 (colima) in about 20 s.
+  The client exits with an error when no agent runs, so it cannot bypass the
+  agent.
+- Serial path: the agent opened a passed-through VM serial port and then
+  failed only because that port has no hardware behind it. Not tested with
+  an ESP32.
+- `docker stop` stops the agent in under a second (`--init`).
+- Decision entry "micro-ROS agent"; README section; `CONTRIBUTIONS.md`.
+
+**Next**
+- SP: settle the serial baud rate and the UDP port in L-1; the agent's
+  defaults are 115200 and 8888.
+- MM: agent as a boot service on the Pi (MM-4 part 2, after MM-3). Check
+  then what the agent does when the ESP32 is unplugged and plugged back in
+  (`--device` is fixed at container start); this matters for MM-8.
+- MM-6: ROS 2 containers that use `--net=host` also need `--ipc=host` (see
+  the decision entry).
+
+**Blockers**
+- Which laptop runs SP's bench tests? On macOS the agent container cannot
+  reach a real ESP32 (no USB passthrough, VM network). Then the bench agent
+  runs on the Pi or a Linux laptop.
+
 ## 2026-11-30: MM drove
 
 Branch: `mm/feat/docker-image` (stacked on `sp/chore/team-setup`; rebase onto
