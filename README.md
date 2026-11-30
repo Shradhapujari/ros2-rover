@@ -55,6 +55,25 @@ To test the agent without an ESP32 (macOS works too):
 docker/test_agent.sh   # micro-ROS demo client through the agent, both directions
 ```
 
+### Raspberry Pi
+
+1. Flash Ubuntu Server 24.04 LTS (64-bit) for the Raspberry Pi with Raspberry
+   Pi Imager. In its OS customisation settings, set the user, an SSH public
+   key and the Wi-Fi network.
+2. Boot the Pi, SSH in, clone this repo, and in the clone run:
+
+```bash
+cp .env.example .env       # set ROVER_HOSTNAME; USB IDs once the devices are plugged in
+scripts/pi/usb_ids.sh      # prints the USB IDs of the ESP32 and the lidar
+sudo scripts/pi/setup.sh   # safe to run again after changing .env
+```
+
+The script sets the hostname (the Pi is then reachable as
+`<hostname>.local`), turns on SSH and NTP time sync, installs Docker, gives
+the ESP32 and the lidar fixed device names (`/dev/esp32`, `/dev/rplidar`)
+from their USB IDs, builds the `robot` image and checks it with
+`ros2 doctor`.
+
 Lint and secret checks run on every commit through pre-commit:
 
 ```bash

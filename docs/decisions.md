@@ -87,6 +87,28 @@ the digest in `docker/agent.sh` and run `docker/test_agent.sh`.
   Containers on the default bridge network talk to each other and to the
   agent on the same machine.
 
+## 2026-11-30: Raspberry Pi setup
+
+**Proposed** by MM (plan task MM-3). The Pi runs Ubuntu Server 24.04 and
+the `robot` image. `scripts/pi/setup.sh`, run once on a fresh install,
+does the rest, and is safe to run again:
+- Docker from Ubuntu's own packages (`docker.io`, `docker-buildx`), so no
+  extra apt repository or key.
+- Hostname from `.env`. cloud-init on Ubuntu's Pi images would restore the
+  old name at boot, so the script tells it to keep the hostname. avahi
+  makes the Pi reachable as `<hostname>.local`.
+- Time sync with the stock systemd-timesyncd; `ROVER_NTP_SERVER` can point
+  it at the laptop when the rover has no internet. ROS 2 compares
+  timestamps across machines, and the Pi 5 has no RTC battery by default.
+- Fixed device names `/dev/esp32` and `/dev/rplidar` from USB IDs in
+  `.env`, because `/dev/ttyUSB*` numbers depend on plug-in order. The rules
+  tag both devices for systemd, so services can follow them.
+- It ends by building the `robot` image and running `ros2 doctor` in it.
+
+Tested in an Ubuntu 24.04 arm64 VM (Lima), not yet on a Pi: a fresh run,
+a second run, a reboot (the hostname stays), and rejection of a bad
+hostname or USB ID before anything changes.
+
 ## 2026-11-29: The pre-kickoff draft is reference only
 
 **Accepted** by MM. Before the team kickoff, MM ran a session that drafted all

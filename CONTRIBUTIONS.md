@@ -22,6 +22,10 @@ Lead: SP. Team of 3; each person owns one workstream.
   micro-ROS's demo client.
 - 2026-11-30: Branch protection on `main` (plan task MM-1, part) and a CI
   job that keeps the required build check's name stable.
+- 2026-11-30: Labels and weekly milestones W1-W9 on GitHub (plan task
+  MM-1, rest).
+- 2026-11-30: Raspberry Pi setup script (plan task MM-3):
+  `scripts/pi/setup.sh` and `scripts/pi/usb_ids.sh`.
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 
