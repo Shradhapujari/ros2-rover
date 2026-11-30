@@ -209,4 +209,11 @@ def test_slam_toolbox_maps_the_room(isolated_domain):
     assert grid.header.frame_id == 'map'
     assert grid.info.resolution == pytest.approx(0.05)
     problems, summary = check_room(grid)
-    assert not problems, f'{problems}; {summary}'
+    history = [
+        (m.info.width, m.info.height, sum(1 for v in m.data if v == 100)) for m in robot.maps
+    ]
+    log = '\n'.join(line for line in output.splitlines() if 'slam_toolbox' in line)[-3000:]
+    assert not problems, (
+        f'{problems}; {summary}\nmaps received (w, h, occupied): {history[-12:]}\n'
+        f'slam_toolbox log:\n{log}'
+    )
