@@ -118,6 +118,27 @@ runs, listens on 8888 and starts again after a reboot; in serial mode, with
 a test udev rule that names one of the VM's serial ports `/dev/esp32`, udev
 add and remove events start and stop it. Not tested with a real ESP32.
 
+## 2026-11-30: Wi-Fi round-trip test tool
+
+**Proposed** by MM (plan task MM-6). `rover_network` has two nodes:
+`rtt_probe` sends numbered messages on `rtt/ping` at a fixed rate, and
+`rtt_echo` on the other machine sends each one back on `rtt/pong`.
+- Round-trip times use the probe's monotonic clock only, so the two clocks
+  need not agree. A message not back within `drain_s` (default 2 s) after
+  the last send counts as lost.
+- `twist` is `geometry_msgs/TwistStamped`: a Twist plus a header that
+  carries the sequence number, so slightly larger than a bare Twist.
+  `scan` is `sensor_msgs/LaserScan` with `scan_points` ranges. The default
+  of 720 is a placeholder until ZP-7 measures the real scan.
+- QoS is reliable by default, or best_effort. With reliable QoS, DDS
+  resends lost samples, so a bad link shows up as longer round trips more
+  than as lost messages. L-2 should fix which one the protocol uses.
+- The probe starts only once the echo is connected both ways, so discovery
+  time does not count as loss.
+- Results follow plan section 7.4. The `.json` has the commit, date,
+  driver, notes and all parameters; `config` is null because the
+  parameters are given on the command line.
+
 ## 2026-11-29: The pre-kickoff draft is reference only
 
 **Accepted** by MM. Before the team kickoff, MM ran a session that drafted all
