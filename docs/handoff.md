@@ -10,6 +10,11 @@ task MM-4, laptop part.
 
 **Done**
 - Draft PR #1 (MM-2, Docker image) is open; its CI passed on amd64 and arm64.
+- Protected `main` (part of MM-1): pull requests only, 1 approval, required
+  checks `Lint and secret scan` and `colcon build and test (Jazzy)`, linear
+  history, admins included. PR #1 got a job with that build check name that
+  passes only when both architectures pass (decision entry "Branch
+  protection on `main`").
 - `docker/agent.sh`: runs the official micro-ROS agent image, pinned by
   digest, over serial (`--device`) or UDP, on the host network.
 - `docker/test_agent.sh` with `docker/agent-test/` (micro-ROS's `ping_pong`

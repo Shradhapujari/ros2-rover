@@ -20,6 +20,8 @@ Lead: SP. Team of 3; each person owns one workstream.
   `docker/agent.sh` runs the official agent image over serial or UDP;
   `docker/test_agent.sh` and `docker/agent-test/` test it end to end with
   micro-ROS's demo client.
+- 2026-11-30: Branch protection on `main` (plan task MM-1, part) and a CI
+  job that keeps the required build check's name stable.
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 
