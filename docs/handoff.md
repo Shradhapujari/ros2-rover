@@ -3,6 +3,50 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: MM drove (MM-1, MM-3, MM-4 Pi part, MM-6)
+
+Branches, stacked in this order on `mm/feat/microros-agent`:
+`mm/feat/pi-setup`, `mm/feat/pi-agent-service`, `mm/feat/network-rtt-test`.
+
+**Done**
+- MM-1 complete: labels (`owner:*`, `ws:*`, `type:*`, `blocked`) and
+  milestones W1 to W9 (each due on its Friday) on GitHub, besides the branch
+  protection and merge settings.
+- MM-3: `scripts/pi/setup.sh` and `scripts/pi/usb_ids.sh`. In an Ubuntu
+  24.04 arm64 VM (Lima): a fresh run passed in 127 s including the robot
+  image build, and `ros2 doctor` passed all checks. A second run took 7 s;
+  a reboot kept the hostname; a bad hostname or USB ID stops the script
+  before it changes anything.
+- MM-4, Pi part: `rover-microros-agent.service` from `setup.sh`. In the VM,
+  UDP mode runs, listens on 8888 and starts again after a reboot; serial
+  mode starts and stops with simulated plug and unplug events (udev add and
+  remove on a VM serial port named `/dev/esp32` by a test rule).
+- MM-6, tool only: `rover_network` with `rtt_probe` and `rtt_echo`; 7 tests
+  pass in the dev image; a smoke run between two containers with
+  `ROVER_NET=host docker/run.sh` wrote a CSV and JSON as planned.
+
+**Next**
+- Once the Pi arrives (SP-1): run `scripts/pi/setup.sh` on a fresh SD card
+  (MM-3's done-when), set the ESP32 and lidar USB IDs, and check the agent
+  service with the real ESP32 (MM-4's done-when).
+- MM-6 runs wait for L-2 and the Pi. MM's laptop is a Mac: Docker's VM is
+  not on the Wi-Fi network by default, so try colima's bridged network mode
+  or use a Linux laptop for the probe side.
+- MM-5 waits for SP-2; MM-7 for ZP-3 and ZP-4; MM-8 for MM-7, SP-4 and L-2;
+  MM-9 for MM-6 and MM-7.
+- After the setup PR merges, rebase the whole stack onto `main` (one
+  `git rebase --update-refs`), force-pushing only MM's own branches. PR #2
+  and the branches above it do not have PR #1's last three commits yet (the
+  required-check job and its docs); the rebase brings them in.
+- `CODEOWNERS`: add `/scripts/pi/` for MM once the plan's `CODEOWNERS`
+  update has merged.
+- `rover_network`'s license is `TODO`: the repo has no license yet; the
+  team should pick one.
+
+**Blockers**
+- The Raspberry Pi 5 (SP-1).
+- Zeel's GitHub invite, which the setup PR's review waits on.
+
 ## 2026-11-30: MM drove (MM-4)
 
 Branch: `mm/feat/microros-agent` (stacked on `mm/feat/docker-image`). Plan
