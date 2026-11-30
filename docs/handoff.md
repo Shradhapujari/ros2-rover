@@ -3,6 +3,34 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: MM drove
+
+Branch: `mm/feat/docker-image` (stacked on `sp/chore/team-setup`; rebase onto
+`main` after the setup PR merges). Plan task MM-2.
+
+**Done**
+- `Dockerfile` with `robot` (Pi, no Gazebo, workspace built) and `dev`
+  (adds Gazebo Harmonic, `nav2_bringup`, RViz) targets; `docker/run.sh`,
+  `docker/build_and_test.sh`, `docker/entrypoint.sh`; `.dockerignore`.
+- CI `build-test` now builds both images natively on amd64 and arm64 runners
+  and runs `docker/build_and_test.sh` inside `dev`.
+- Checked locally on arm64 (colima): hadolint, shellcheck and actionlint
+  pass; both images build; `docker/run.sh docker/build_and_test.sh` passes on
+  the current workspace. With a two-package fixture, the robot image builds
+  the normal package, skips `rover_gazebo`, has no Gazebo, and rosdep
+  installs a declared dependency; the dev image has `ros_gz_sim`; build and
+  test passes with 2 tests and fails when a test fails.
+
+**Next**
+- MM: open the PR (ZP reviews). Its CI run is the first amd64 build; amd64
+  was not built locally (not enough disk in the colima VM for an emulated
+  build).
+- MM: MM-4 (micro-ROS agent container for SP's bench tests) in W2; MM-3 once
+  the Pi is on hand.
+
+**Blockers**
+- Setup PR not opened yet (SP); ZP has not accepted the collaborator invite.
+
 ## 2026-11-29: MM drove
 
 Branch: `sp/chore/team-setup` (plan draft on `sp/docs/plan`)

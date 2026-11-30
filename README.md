@@ -20,18 +20,30 @@ Each owner writes their own section below as the work lands.
 
 ## Development
 
+Everything builds inside Docker, so laptops, CI and the Pi share one ROS 2
+Jazzy environment. On macOS, Docker Desktop or colima both work.
+
+```bash
+docker build --target dev -t ros2-rover:dev .   # Jazzy, Nav2, Gazebo Harmonic
+docker/run.sh                                   # shell in /ws, repo mounted
+docker/run.sh docker/build_and_test.sh          # colcon build and test, as CI
+```
+
+ROS packages live in `src/`. The image installs their dependencies with
+rosdep when it is built, so rebuild it after changing any `package.xml`. The
+`robot` target is the image for the Raspberry Pi: no Gazebo, and the
+workspace already built.
+
+```bash
+docker build --target robot -t ros2-rover:robot .
+```
+
+Lint and secret checks run on every commit through pre-commit:
+
 ```bash
 pip install pre-commit   # once per machine
 pre-commit install       # once per clone
 pre-commit run --all-files
-```
-
-ROS packages live in `src/`; build and test from the repo root inside a
-`ros:jazzy` environment:
-
-```bash
-colcon build --base-paths src
-colcon test --base-paths src && colcon test-result --verbose
 ```
 
 ## Results

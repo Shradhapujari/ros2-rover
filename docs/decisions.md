@@ -38,6 +38,26 @@ so colcon never crawls the micro-ROS sources PlatformIO downloads). Build with
 - Basic hygiene hooks: trailing whitespace, final newline, YAML and XML
   syntax, merge markers, private keys, files over 1 MB.
 
+## 2026-11-30: Docker image
+
+**Proposed** by MM (plan task MM-2). One `Dockerfile` with two targets, both
+on `ros:jazzy-ros-base`:
+- `robot`: Nav2, slam_toolbox, twist_mux, teleop, robot_state_publisher,
+  xacro, the RPLIDAR driver and Cyclone DDS, plus this workspace built. This
+  is what runs on the Pi. Packages listed in `SIM_ONLY_PACKAGES` (default
+  `rover_gazebo`) are neither installed nor built here.
+- `dev`: the robot packages plus Gazebo Harmonic (`ros_gz`), `nav2_bringup`
+  and RViz; the repo is mounted at `/ws`. Laptops and CI use it.
+
+Package dependencies come from each `package.xml` through rosdep at build
+time. A stage copies only the `package.xml` files, so the rosdep layer is
+rebuilt only when dependencies change. apt packages are not version-pinned
+because the ROS apt repo keeps only the latest version of each package.
+
+CI builds both images natively on GitHub's amd64 and arm64 runners (arm64
+matches the Pi; arm64 runners are free for public repos), caches layers in
+the GitHub Actions cache, and runs `docker/build_and_test.sh` inside `dev`.
+
 ## 2026-11-29: The pre-kickoff draft is reference only
 
 **Accepted** by MM. Before the team kickoff, MM ran a session that drafted all
