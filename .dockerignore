@@ -1,0 +1,13 @@
+# Keep the build context small: the images need src/ and docker/ only.
+.git
+build
+install
+log
+firmware
+hardware
+results
+data
+docs
+**/__pycache__
+**/.pio
+.env
