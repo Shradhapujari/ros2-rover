@@ -15,6 +15,8 @@ task MM-4, laptop part.
   history, admins included. PR #1 got a job with that build check name that
   passes only when both architectures pass (decision entry "Branch
   protection on `main`").
+- Repo merge settings: "Rebase and merge" only; merged branches are deleted
+  automatically.
 - `docker/agent.sh`: runs the official micro-ROS agent image, pinned by
   digest, over serial (`--device`) or UDP, on the host network.
 - `docker/test_agent.sh` with `docker/agent-test/` (micro-ROS's `ping_pong`
