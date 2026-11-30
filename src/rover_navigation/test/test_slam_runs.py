@@ -127,5 +127,28 @@ def test_slam_toolbox_publishes_a_map(isolated_domain):
     grid = robot.maps[-1]
     assert grid.header.frame_id == 'map'
     assert grid.info.resolution == pytest.approx(0.05)
-    # The four walls should show up as occupied cells (value 100).
-    assert sum(1 for v in grid.data if v == 100) > 50
+
+    # The robot never moves, so map, odom and base_link coincide and the map should show
+    # the synthetic room: every occupied cell on a wall, and all four walls present.
+    res = grid.info.resolution
+    ox, oy = grid.info.origin.position.x, grid.info.origin.position.y
+    width = grid.info.width
+    occupied = [
+        (ox + (i % width + 0.5) * res, oy + (i // width + 0.5) * res)
+        for i, v in enumerate(grid.data)
+        if v == 100
+    ]
+    assert occupied, 'the map has no occupied cells'
+    tol = 2 * res
+    walls_seen = set()
+    for x, y in occupied:
+        on_x_wall = abs(abs(x) - ROOM_HALF_X) <= tol and abs(y) <= ROOM_HALF_Y + tol
+        on_y_wall = abs(abs(y) - ROOM_HALF_Y) <= tol and abs(x) <= ROOM_HALF_X + tol
+        assert on_x_wall or on_y_wall, f'occupied cell at ({x:.2f}, {y:.2f}) is not on a wall'
+        if on_x_wall:
+            walls_seen.add('east' if x > 0 else 'west')
+        if on_y_wall:
+            walls_seen.add('north' if y > 0 else 'south')
+    assert walls_seen == {'north', 'south', 'east', 'west'}
+    free = sum(1 for v in grid.data if v == 0)
+    assert free > len(occupied), 'the room interior should be mapped as free space'
