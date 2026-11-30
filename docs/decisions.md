@@ -78,6 +78,25 @@ MM decides when. Until then nobody pushes to `main` by hand. The
 `<github-org>` placeholder in `CLAUDE.md` is left for the team to fill in all
 four repos at once.
 
+## 2026-11-30: Branch protection on `main`
+
+**Accepted** by MM (repo owner; part of plan task MM-1), following
+`CLAUDE.md` section 3. Branch protection on `main`:
+- Changes come only through pull requests with 1 approving review. Code
+  owner review is not required, because the reviewer must not own the
+  workstream.
+- Required checks: `Lint and secret scan` and `colcon build and test
+  (Jazzy)`. A branch does not have to be up to date with `main` to merge.
+- Linear history is required, which fits "Rebase and merge". No
+  force-pushes, no deleting `main`.
+- The rules apply to admins too, so the repo owner cannot push to `main` or
+  merge without a review either.
+
+`colcon build and test (Jazzy)` is the build job's name on the setup branch.
+From MM-2 on, a small job with that name passes only when every job of the
+build matrix passed, so the required check keeps its name whatever the
+matrix holds.
+
 ## 2026-11-29: The root commit becomes `main`
 
 **Accepted** by MM; done 2026-11-29. The repo starts with one empty root commit. Setup work is

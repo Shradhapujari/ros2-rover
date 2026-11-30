@@ -81,3 +81,20 @@ jobs:
           cache-to: type=gha,mode=max,scope=dev-${{ matrix.arch }}
       - name: colcon build and test
         run: docker run --rm -v "$PWD:/ws" -w /ws ros2-rover:dev docker/build_and_test.sh
+
+  build-test-result:
+    # The one build check that branch protection on main requires. Its name
+    # stays the same when the matrix above changes. always() makes it run and
+    # fail when a matrix job fails, because a skipped required check counts
+    # as passed.
+    name: colcon build and test (Jazzy)
+    needs: build-test
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every build-test job passed
+        env:
+          RESULT: ${{ needs.build-test.result }}
+        run: |
+          echo "build-test: ${RESULT}"
+          test "${RESULT}" = success
