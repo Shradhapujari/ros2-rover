@@ -1,9 +1,14 @@
-"""slam.launch.py really brings slam_toolbox up: it publishes /map and map->odom.
+"""slam.launch.py really brings slam_toolbox up and maps a room.
 
-No Gazebo: a test node publishes a synthetic scan of a rectangular room and the
-odom->base_link->lidar_link transforms, as the base controller and the URDF
-would. This catches the lifecycle pitfall (slam_toolbox started but never
-activated) and frame or topic mismatches between the params and the plan.
+No Gazebo: a fake robot turns slowly on the spot in the middle of a rectangular
+room. It publishes the odom->base_link TF (as the base controller would),
+base_link->lidar_link (as the URDF would) and a synthetic scan of the room.
+This catches the lifecycle pitfall (slam_toolbox started but never activated)
+and frame or topic mismatches between the params and the plan.
+
+The robot turns because slam_toolbox only takes a new scan after the robot has
+moved (minimum_travel_distance/heading); a single scan leaves wall cells with
+too few hits to count as occupied.
 """
 
 import math
@@ -22,30 +27,67 @@ from rclpy.executors import SingleThreadedExecutor  # noqa: E402
 from rclpy.node import Node  # noqa: E402
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy  # noqa: E402
 from sensor_msgs.msg import LaserScan  # noqa: E402
-from tf2_ros import Buffer, StaticTransformBroadcaster, TransformListener  # noqa: E402
+from tf2_ros import (  # noqa: E402
+    Buffer,
+    StaticTransformBroadcaster,
+    TransformBroadcaster,
+    TransformListener,
+)
 
 ROOM_HALF_X = 2.0  # a 4 m x 3 m room centred on the robot
 ROOM_HALF_Y = 1.5
 SAMPLES = 360
 LIDAR_HEIGHT = 0.12
+TURN_RATE = 0.5  # rad/s, on the spot
+WALLS = {'north', 'south', 'east', 'west'}
 
 
 def wall_distance(angle):
-    """Distance from the room centre to the wall along a ray."""
+    """Distance from the room centre to the wall along a ray at a world angle."""
     c, s = math.cos(angle), math.sin(angle)
     tx = ROOM_HALF_X / abs(c) if abs(c) > 1e-9 else math.inf
     ty = ROOM_HALF_Y / abs(s) if abs(s) > 1e-9 else math.inf
     return min(tx, ty)
 
 
+def classify_occupied(grid):
+    """Walls the occupied cells lie on, and any occupied cells that are on no wall.
+
+    map, odom and base_link start together and the robot only turns, so map
+    coordinates are room coordinates.
+    """
+    res = grid.info.resolution
+    ox, oy = grid.info.origin.position.x, grid.info.origin.position.y
+    width = grid.info.width
+    tol = 2 * res
+    walls, stray, n_occupied = set(), [], 0
+    for i, v in enumerate(grid.data):
+        if v != 100:
+            continue
+        n_occupied += 1
+        x = ox + (i % width + 0.5) * res
+        y = oy + (i // width + 0.5) * res
+        on_x_wall = abs(abs(x) - ROOM_HALF_X) <= tol and abs(y) <= ROOM_HALF_Y + tol
+        on_y_wall = abs(abs(y) - ROOM_HALF_Y) <= tol and abs(x) <= ROOM_HALF_X + tol
+        if on_x_wall:
+            walls.add('east' if x > 0 else 'west')
+        if on_y_wall:
+            walls.add('north' if y > 0 else 'south')
+        if not (on_x_wall or on_y_wall):
+            stray.append((round(x, 2), round(y, 2)))
+    return walls, stray, n_occupied
+
+
 class FakeRobot(Node):
     def __init__(self, domain_tag):
         super().__init__(f'fake_robot_{domain_tag}')
+        self._t0 = self.get_clock().now()
         self._scan_pub = self.create_publisher(LaserScan, 'scan', 10)
-        static = StaticTransformBroadcaster(self)
-        static.sendTransform(
-            [self._tf('odom', 'base_link', 0.0), self._tf('base_link', 'lidar_link', LIDAR_HEIGHT)]
+        self._tf = TransformBroadcaster(self)
+        StaticTransformBroadcaster(self).sendTransform(
+            self._transform('base_link', 'lidar_link', z=LIDAR_HEIGHT)
         )
+        self.create_timer(0.02, self._publish_odom_tf)
         self.create_timer(0.1, self._publish_scan)
         self.maps = []
         latched = QoSProfile(
@@ -57,18 +99,30 @@ class FakeRobot(Node):
         self.tf_buffer = Buffer()
         self._tf_listener = TransformListener(self.tf_buffer, self)
 
-    def _tf(self, parent, child, z):
+    def _yaw(self, stamp):
+        return TURN_RATE * (stamp - self._t0).nanoseconds * 1e-9
+
+    def _transform(self, parent, child, z=0.0, yaw=0.0, stamp=None):
         t = TransformStamped()
-        t.header.stamp = self.get_clock().now().to_msg()
+        t.header.stamp = (stamp or self.get_clock().now()).to_msg()
         t.header.frame_id = parent
         t.child_frame_id = child
         t.transform.translation.z = z
-        t.transform.rotation.w = 1.0
+        t.transform.rotation.z = math.sin(yaw / 2)
+        t.transform.rotation.w = math.cos(yaw / 2)
         return t
 
+    def _publish_odom_tf(self):
+        now = self.get_clock().now()
+        self._tf.sendTransform(self._transform('odom', 'base_link', yaw=self._yaw(now), stamp=now))
+
     def _publish_scan(self):
+        now = self.get_clock().now()
+        yaw = self._yaw(now)
+        # Same stamp for the scan and a TF sample, so the lookup needs no extrapolation.
+        self._tf.sendTransform(self._transform('odom', 'base_link', yaw=yaw, stamp=now))
         scan = LaserScan()
-        scan.header.stamp = self.get_clock().now().to_msg()
+        scan.header.stamp = now.to_msg()
         scan.header.frame_id = 'lidar_link'
         scan.angle_min = -math.pi
         scan.angle_increment = 2 * math.pi / SAMPLES
@@ -77,7 +131,7 @@ class FakeRobot(Node):
         scan.range_min = 0.15
         scan.range_max = 12.0
         scan.ranges = [
-            wall_distance(scan.angle_min + i * scan.angle_increment) for i in range(SAMPLES)
+            wall_distance(yaw + scan.angle_min + i * scan.angle_increment) for i in range(SAMPLES)
         ]
         self._scan_pub.publish(scan)
 
@@ -90,7 +144,7 @@ def isolated_domain(monkeypatch):
     return domain
 
 
-def test_slam_toolbox_publishes_a_map(isolated_domain):
+def test_slam_toolbox_maps_the_room(isolated_domain):
     launch = subprocess.Popen(
         ['ros2', 'launch', 'rover_navigation', 'slam.launch.py', 'use_sim_time:=false'],
         stdout=subprocess.PIPE,
@@ -103,13 +157,16 @@ def test_slam_toolbox_publishes_a_map(isolated_domain):
     executor = SingleThreadedExecutor()
     executor.add_node(robot)
     has_map_to_odom = False
+    walls = set()
     try:
-        deadline = time.monotonic() + 60.0
-        while time.monotonic() < deadline and not (robot.maps and has_map_to_odom):
+        deadline = time.monotonic() + 90.0
+        while time.monotonic() < deadline and not (walls == WALLS and has_map_to_odom):
             executor.spin_once(timeout_sec=0.1)
             has_map_to_odom = has_map_to_odom or robot.tf_buffer.can_transform(
                 'map', 'odom', rclpy.time.Time()
             )
+            if robot.maps:
+                walls, _, _ = classify_occupied(robot.maps[-1])
             assert launch.poll() is None, 'slam.launch.py exited early'
     finally:
         executor.shutdown()
@@ -122,33 +179,13 @@ def test_slam_toolbox_publishes_a_map(isolated_domain):
             os.killpg(launch.pid, signal.SIGKILL)
             output, _ = launch.communicate()
 
-    assert robot.maps, f'no /map within 60 s. Launch output:\n{output[-4000:]}'
+    assert robot.maps, f'no /map within 90 s. Launch output:\n{output[-4000:]}'
     assert has_map_to_odom, 'no map->odom transform from slam_toolbox'
     grid = robot.maps[-1]
     assert grid.header.frame_id == 'map'
     assert grid.info.resolution == pytest.approx(0.05)
-
-    # The robot never moves, so map, odom and base_link coincide and the map should show
-    # the synthetic room: every occupied cell on a wall, and all four walls present.
-    res = grid.info.resolution
-    ox, oy = grid.info.origin.position.x, grid.info.origin.position.y
-    width = grid.info.width
-    occupied = [
-        (ox + (i % width + 0.5) * res, oy + (i // width + 0.5) * res)
-        for i, v in enumerate(grid.data)
-        if v == 100
-    ]
-    assert occupied, 'the map has no occupied cells'
-    tol = 2 * res
-    walls_seen = set()
-    for x, y in occupied:
-        on_x_wall = abs(abs(x) - ROOM_HALF_X) <= tol and abs(y) <= ROOM_HALF_Y + tol
-        on_y_wall = abs(abs(y) - ROOM_HALF_Y) <= tol and abs(x) <= ROOM_HALF_X + tol
-        assert on_x_wall or on_y_wall, f'occupied cell at ({x:.2f}, {y:.2f}) is not on a wall'
-        if on_x_wall:
-            walls_seen.add('east' if x > 0 else 'west')
-        if on_y_wall:
-            walls_seen.add('north' if y > 0 else 'south')
-    assert walls_seen == {'north', 'south', 'east', 'west'}
+    walls, stray, n_occupied = classify_occupied(grid)
+    assert walls == WALLS, f'walls in the map: {sorted(walls)}'
+    assert not stray, f'occupied cells off the walls: {stray[:10]}'
     free = sum(1 for v in grid.data if v == 0)
-    assert free > len(occupied), 'the room interior should be mapped as free space'
+    assert free > n_occupied, 'the room interior should be mapped as free space'
