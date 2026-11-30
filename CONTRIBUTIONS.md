@@ -26,6 +26,8 @@ Lead: SP. Team of 3; each person owns one workstream.
   MM-1, rest).
 - 2026-11-30: Raspberry Pi setup script (plan task MM-3):
   `scripts/pi/setup.sh` and `scripts/pi/usb_ids.sh`.
+- 2026-11-30: micro-ROS agent as a boot service on the Pi (plan task MM-4,
+  Pi part): the `rover-microros-agent` systemd unit from `setup.sh`.
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 

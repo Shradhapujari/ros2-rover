@@ -74,6 +74,11 @@ the ESP32 and the lidar fixed device names (`/dev/esp32`, `/dev/rplidar`)
 from their USB IDs, builds the `robot` image and checks it with
 `ros2 doctor`.
 
+It also installs the micro-ROS agent as the service `rover-microros-agent`.
+Over serial (the default once `ROVER_ESP32_USB_ID` is set) it starts when the
+ESP32 is plugged in and stops when it is unplugged; with `ROVER_AGENT=udp` it
+starts at boot. `journalctl -u rover-microros-agent` shows its log.
+
 Lint and secret checks run on every commit through pre-commit:
 
 ```bash

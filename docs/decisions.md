@@ -104,10 +104,19 @@ does the rest, and is safe to run again:
   `.env`, because `/dev/ttyUSB*` numbers depend on plug-in order. The rules
   tag both devices for systemd, so services can follow them.
 - It ends by building the `robot` image and running `ros2 doctor` in it.
+- The micro-ROS agent runs as the systemd service `rover-microros-agent`
+  (plan task MM-4), which calls `docker/agent.sh`. Over serial it is tied
+  to the `/dev/esp32` device unit: it starts when the ESP32 is plugged in
+  and stops when it is unplugged, so the container never keeps a device
+  that has gone. With `ROVER_AGENT=udp` it starts at boot. It restarts the
+  agent whenever it exits.
 
 Tested in an Ubuntu 24.04 arm64 VM (Lima), not yet on a Pi: a fresh run,
 a second run, a reboot (the hostname stays), and rejection of a bad
-hostname or USB ID before anything changes.
+hostname or USB ID before anything changes. Agent service: in UDP mode it
+runs, listens on 8888 and starts again after a reboot; in serial mode, with
+a test udev rule that names one of the VM's serial ports `/dev/esp32`, udev
+add and remove events start and stop it. Not tested with a real ESP32.
 
 ## 2026-11-29: The pre-kickoff draft is reference only
 

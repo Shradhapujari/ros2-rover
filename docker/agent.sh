@@ -6,6 +6,7 @@
 #   docker/agent.sh serial DEVICE [BAUD]   ESP32 on USB, e.g. /dev/ttyUSB0
 #   docker/agent.sh udp [PORT]             ESP32 on Wi-Fi (default port 8888)
 #   docker/agent.sh udp -- -v6             options after "--" go to the agent
+#   docker/agent.sh image                  print the pinned image (for docker pull)
 #
 # BAUD and PORT must match the firmware; without BAUD the agent uses its
 # default, 115200. Needs a Linux host (the Pi or a Linux laptop): the container
@@ -21,8 +22,14 @@ name="${ROVER_AGENT_NAME:-rover-microros-agent}"
 usage() {
   echo "usage: $0 serial DEVICE [BAUD] [-- AGENT_OPTIONS...]" >&2
   echo "       $0 udp [PORT] [-- AGENT_OPTIONS...]" >&2
+  echo "       $0 image" >&2
   exit 2
 }
+
+if [ "${1:-}" = image ] && [ $# -eq 1 ]; then
+  echo "${image}"
+  exit 0
+fi
 
 # True if the next argument is a positional value, not "--" or nothing.
 has_value() { [ $# -ge 1 ] && [ "$1" != "--" ]; }

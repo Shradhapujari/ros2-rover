@@ -11,6 +11,10 @@
 #   ROVER_NTP_SERVER     time server, e.g. the laptop; default: Ubuntu's pool
 #   ROVER_ESP32_USB_ID   vendor:product[:serial] of the ESP32's USB port
 #   ROVER_LIDAR_USB_ID   vendor:product[:serial] of the lidar's USB adapter
+#   ROVER_AGENT          micro-ROS agent service: serial, udp or off; default
+#                        serial if ROVER_ESP32_USB_ID is set, otherwise off
+#   ROVER_AGENT_BAUD     serial baud rate; default: the agent's, 115200
+#   ROVER_AGENT_PORT     UDP port; default 8888
 # Unset settings are skipped. scripts/pi/usb_ids.sh prints the USB IDs.
 set -euo pipefail
 
@@ -68,6 +72,25 @@ for var in ROVER_ESP32_USB_ID ROVER_LIDAR_USB_ID; do
   value="${!var:-}"
   if [ -n "${value}" ] && ! [[ "${value}" =~ ^[0-9a-f]{4}:[0-9a-f]{4}(:[A-Za-z0-9._-]+)?$ ]]; then
     die "${var} '${value}' must look like 10c4:ea60 or 10c4:ea60:SERIAL (scripts/pi/usb_ids.sh)"
+  fi
+done
+agent="${ROVER_AGENT:-}"
+if [ -z "${agent}" ]; then
+  agent=off
+  [ -z "${ROVER_ESP32_USB_ID:-}" ] || agent=serial
+fi
+case "${agent}" in
+  serial)
+    [ -n "${ROVER_ESP32_USB_ID:-}" ] ||
+      die 'ROVER_AGENT=serial needs ROVER_ESP32_USB_ID, which names /dev/esp32'
+    ;;
+  udp | off) ;;
+  *) die "ROVER_AGENT must be serial, udp or off, not '${agent}'" ;;
+esac
+for var in ROVER_AGENT_BAUD ROVER_AGENT_PORT; do
+  value="${!var:-}"
+  if [ -n "${value}" ] && ! [[ "${value}" =~ ^[0-9]+$ ]]; then
+    die "${var} must be a number, not '${value}'"
   fi
 done
 
@@ -158,6 +181,71 @@ else
   udevadm trigger --subsystem-match=tty --action=add
 fi
 
+step 'micro-ROS agent service'
+unit=/etc/systemd/system/rover-microros-agent.service
+docker_bin="$(command -v docker)"
+# The unit runs docker/agent.sh from this clone. serial: systemd starts it
+# when /dev/esp32 appears and stops it when the ESP32 is unplugged; udp: it
+# starts at boot. Restart=always restarts the agent if it exits.
+agent_unit() {
+  local transport="$1" start wanted binds=''
+  if [ "${transport}" = serial ]; then
+    start="\"${repo}/docker/agent.sh\" serial /dev/esp32${ROVER_AGENT_BAUD:+ ${ROVER_AGENT_BAUD}}"
+    binds=$'BindsTo=dev-esp32.device\nAfter=dev-esp32.device'
+    wanted=dev-esp32.device
+  else
+    start="\"${repo}/docker/agent.sh\" udp ${ROVER_AGENT_PORT:-8888}"
+    wanted=multi-user.target
+  fi
+  cat <<EOF
+# Written by scripts/pi/setup.sh; changes here are overwritten.
+[Unit]
+Description=micro-ROS agent for the rover's ESP32 (${transport})
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+${binds}
+
+[Service]
+Environment=ROVER_AGENT_NAME=rover-microros-agent
+ExecStartPre=-${docker_bin} rm -f rover-microros-agent
+ExecStart=${start}
+ExecStopPost=-${docker_bin} rm -f rover-microros-agent
+# docker run passes on the agent's exit code; 143 is SIGTERM from a stop.
+SuccessExitStatus=143
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=${wanted}
+EOF
+}
+case "${agent}" in
+  serial | udp)
+    docker pull "$("${repo}/docker/agent.sh" image)"
+    # Disable first, so a changed [Install] section (serial vs udp) applies.
+    systemctl disable --now rover-microros-agent.service 2>/dev/null || true
+    agent_unit "${agent}" | cat -s >"${unit}"
+    systemd-analyze verify "${unit}"
+    systemctl daemon-reload
+    systemctl enable rover-microros-agent.service
+    if [ "${agent}" = udp ] || [ -e /dev/esp32 ]; then
+      systemctl start rover-microros-agent.service
+      echo "agent service started (${agent})"
+    else
+      echo 'agent service enabled; it starts when the ESP32 is plugged in'
+    fi
+    ;;
+  off)
+    if [ -f "${unit}" ]; then
+      systemctl disable --now rover-microros-agent.service || true
+      rm -f "${unit}"
+      systemctl daemon-reload
+    fi
+    echo 'agent service off (set ROVER_AGENT, or ROVER_ESP32_USB_ID for serial)'
+    ;;
+esac
+
 if [ "${build_image}" -eq 1 ]; then
   step 'Robot image'
   docker build --target robot -t ros2-rover:robot "${repo}"
@@ -177,6 +265,7 @@ for link in esp32 rplidar; do
     echo "/dev/${link}: not present"
   fi
 done
+echo "agent service: ${agent} ($(systemctl is-active rover-microros-agent.service 2>/dev/null || true))"
 if [ -n "${user}" ]; then
   echo "Log out and back in so ${user}'s new groups apply."
 fi
