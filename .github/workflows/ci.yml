@@ -43,26 +43,41 @@ jobs:
           ./gitleaks git --redact --verbose .
 
   build-test:
-    name: colcon build and test (Jazzy)
-    runs-on: ubuntu-24.04
-    container: ros:jazzy
-    defaults:
-      run:
-        shell: bash
+    # Builds both images natively on each architecture (arm64 is what the Pi
+    # runs), then builds and tests the workspace inside the dev image.
+    name: Images, colcon build and test (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
-      - name: Install dependencies
-        run: |
-          if [ ! -d src ]; then echo "No src/ yet: nothing to install."; exit 0; fi
-          apt-get update
-          rosdep update --rosdistro jazzy
-          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
-      - name: Build
-        run: |
-          source /opt/ros/jazzy/setup.bash
-          colcon build --base-paths src --event-handlers console_cohesion+
-      - name: Test
-        run: |
-          source /opt/ros/jazzy/setup.bash
-          colcon test --base-paths src --event-handlers console_cohesion+
-          colcon test-result --verbose
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the robot image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: robot
+          outputs: type=cacheonly
+          cache-from: |
+            type=gha,scope=robot-${{ matrix.arch }}
+            type=gha,scope=dev-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=robot-${{ matrix.arch }}
+      - name: Build the dev image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: dev
+          tags: ros2-rover:dev
+          load: true
+          cache-from: |
+            type=gha,scope=dev-${{ matrix.arch }}
+            type=gha,scope=robot-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=dev-${{ matrix.arch }}
+      - name: colcon build and test
+        run: docker run --rm -v "$PWD:/ws" -w /ws ros2-rover:dev docker/build_and_test.sh
