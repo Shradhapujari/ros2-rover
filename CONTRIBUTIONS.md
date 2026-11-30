@@ -31,6 +31,9 @@ Lead: SP. Team of 3; each person owns one workstream.
 - 2026-11-30: Wi-Fi round-trip test tool (plan task MM-6, tool only):
   `rover_network` with `rtt_probe` and `rtt_echo`, tests, and
   `ROVER_NET=host` for `docker/run.sh`.
+- 2026-11-30: Browser desktop for RViz and Gazebo in the dev image
+  (follow-up to MM-2): `rover-desktop`, `ROVER_GUI=1` for `docker/run.sh`,
+  and `docker/test_desktop.sh`.
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 

@@ -4,7 +4,8 @@
 #   robot  What runs on the Raspberry Pi: Jazzy, Nav2, slam_toolbox, twist_mux,
 #          the lidar driver and this workspace, built. No Gazebo.
 #   dev    The robot packages plus Gazebo Harmonic and RViz. Laptops and CI use
-#          it with the repo mounted at /ws (see docker/run.sh).
+#          it with the repo mounted at /ws (see docker/run.sh). rover-desktop
+#          (docker/desktop.sh) shows RViz and Gazebo in a browser on the host.
 #
 #   docker build --target dev   -t ros2-rover:dev   .
 #   docker build --target robot -t ros2-rover:robot .
@@ -84,8 +85,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-${ROS_DISTRO}-rviz2 \
       ros-${ROS_DISTRO}-joint-state-publisher \
     && rm -rf /var/lib/apt/lists/*
+# A desktop for RViz and the Gazebo window, shown in a browser through noVNC:
+# VNC server, noVNC, a window manager, a terminal, and glxinfo for checks.
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      tigervnc-standalone-server \
+      novnc \
+      websockify \
+      openbox \
+      xterm \
+      mesa-utils \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=manifests /tmp/manifests/all /tmp/manifests
 RUN apt-get update \
  && rosdep install --from-paths /tmp/manifests/src --ignore-src -y --rosdistro "${ROS_DISTRO}" \
  && rm -rf /var/lib/apt/lists/* /tmp/manifests
+COPY docker/desktop.sh /usr/local/bin/rover-desktop
 WORKDIR /ws

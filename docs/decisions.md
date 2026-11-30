@@ -139,6 +139,28 @@ add and remove events start and stop it. Not tested with a real ESP32.
   driver, notes and all parameters; `config` is null because the
   parameters are given on the command line.
 
+## 2026-11-30: RViz and Gazebo windows from the dev container
+
+**Proposed** by MM (follow-up to MM-2). Sessions run on MM's Mac, where
+Docker runs in a VM with no display. The dev image now has a desktop that
+any browser on the host shows: `rover-desktop` starts a VNC server
+(TigerVNC), the openbox window manager and noVNC, then runs the command.
+`ROVER_GUI=1 docker/run.sh` uses it; the page is
+`http://localhost:6080/vnc.html`.
+- Why not XQuartz: its OpenGL goes through indirect GLX, which is limited
+  to OpenGL 2.1. Gazebo's renderer (ogre2) needs 3.3. Not tried here.
+  Foxglove would show topics but not the Gazebo window.
+- OpenGL runs on the CPU (Mesa llvmpipe, 4.5 core profile in the image). On
+  MM's Mac, RViz and Gazebo's `shapes.sdf` world both render; Gazebo ran
+  at about 76% of real time with the Docker VM at 4 CPUs and 6 GiB. That
+  is one observation, not a benchmark; simulation work may need a bigger VM.
+- The VNC server has no password and takes connections only from inside the
+  container. noVNC is published on the host's 127.0.0.1 only; with
+  `ROVER_NET=host` it listens on 127.0.0.1 itself. Nothing is reachable from
+  the network.
+- `docker/test_desktop.sh` checks that the page answers on 127.0.0.1 only
+  and that the desktop has OpenGL 3.3 or newer.
+
 ## 2026-11-29: The pre-kickoff draft is reference only
 
 **Accepted** by MM. Before the team kickoff, MM ran a session that drafted all

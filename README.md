@@ -38,6 +38,18 @@ workspace already built.
 docker build --target robot -t ros2-rover:robot .
 ```
 
+RViz and the Gazebo window run in a desktop inside the container, which a
+browser shows, so no X server is needed on the host (macOS included):
+
+```bash
+ROVER_GUI=1 docker/run.sh   # then open http://localhost:6080/vnc.html
+docker/test_desktop.sh      # checks the desktop page and its OpenGL
+```
+
+Start RViz or Gazebo from that shell, or from a terminal on the desktop
+(right-click it). OpenGL runs on the CPU, so heavy scenes are slow. The page
+is reachable from this machine only.
+
 The ESP32 talks to ROS 2 through the micro-ROS agent, which runs in its own
 container (the official image, pinned in `docker/agent.sh`). On the Pi or a
 Linux laptop:
