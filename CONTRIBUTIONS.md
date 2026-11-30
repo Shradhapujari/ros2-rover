@@ -16,7 +16,9 @@ Lead: SP. Team of 3; each person owns one workstream.
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 
-- Nothing merged yet.
+- 2026-11-30: `rover_description` (ZP-1): shared geometry file with
+  placeholder values, rover URDF/xacro built from it, display launch, RViz
+  config and the URDF test.
 
 ## Shradha Pujari (SP): lead; hardware, ESP32 firmware and PID, odometry
 

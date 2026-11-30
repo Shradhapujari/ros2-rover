@@ -3,6 +3,33 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: ZP drove (ZP-1 URDF)
+
+Branch: `zp/feat/urdf`, off `sp/chore/team-setup`. Plan task ZP-1.
+
+**Done**
+- `src/rover_description` (ament_cmake): `config/rover_geometry.yaml` with
+  the plan 7.3 keys plus chassis, caster and mass keys, all
+  `placeholder: true`; `urdf/rover.urdf.xacro` reading it;
+  `launch/display.launch.py` (`use_sim_time`, `rviz`, `jsp` args);
+  `rviz/display.rviz` with `base_link` as fixed frame.
+- `test/test_urdf.py`: plan keys present, `check_urdf` accepts the model,
+  tree rooted at `base_link` with all six frames, wheel joints, radii and
+  lidar mount match the YAML, every non-root link has mass and inertia.
+- Locally on Windows (xacro from source, no ROS): 7 of 8 tests pass and
+  ruff is clean. The `check_urdf` test needs `liburdfdom-tools`, so it only
+  runs in CI or the dev image.
+
+**Next**
+- Open the PR (base `sp/chore/team-setup`) so CI runs the full test with
+  `check_urdf`; reviewer SP.
+- RViz check through `rover-desktop` (noVNC) once the dev image is at hand;
+  add a screenshot to the PR.
+- Real values once SP-1 names the wheels and lidar.
+
+**Blockers**
+- No Docker on ZP's Windows laptop yet, so no colcon build here.
+
 ## 2026-11-29: MM drove
 
 Branch: `sp/chore/team-setup` (plan draft on `sp/docs/plan`)
