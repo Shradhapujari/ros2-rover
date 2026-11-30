@@ -3,6 +3,28 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: MM drove (MM-2 follow-up: robot image dependencies)
+
+Branch: `mm/fix/robot-image-deps`, stacked on `mm/feat/dev-desktop`.
+
+**Done**
+- Reviewing Zeel's PR #6 showed that `rover_description`'s RViz,
+  joint_state_publisher and `liburdfdom-tools` dependencies would be
+  installed in the robot image. The robot image now installs build and run
+  dependencies only, skips `ROBOT_SKIP_KEYS`, and builds without tests.
+- Checked with Zeel's `src/rover_description` added in a scratch copy of the
+  repo (not committed here). In the robot image: rosdep now adds nothing,
+  where it added those three packages before; the workspace builds; xacro
+  turns the URDF into 6 links. In the dev image: all three are installed,
+  and `docker/build_and_test.sh` passes (16 tests).
+
+**Next**
+- The review draft for PR #6 is ready for MM to post from MM's account.
+  Its S6 note ("I'll skip those keys in the robot image") is this change.
+
+**Blockers**
+- None new.
+
 ## 2026-11-30: MM drove (MM-2 follow-up: desktop for RViz and Gazebo)
 
 Branch: `mm/feat/dev-desktop`, stacked on `mm/feat/network-rtt-test`.
