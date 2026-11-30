@@ -3,6 +3,30 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: MM drove (MM-2 follow-up: desktop for RViz and Gazebo)
+
+Branch: `mm/feat/dev-desktop`, stacked on `mm/feat/network-rtt-test`.
+
+**Done**
+- `rover-desktop` in the dev image (TigerVNC, openbox, noVNC) and
+  `ROVER_GUI=1` for `docker/run.sh`. On MM's Mac: RViz and Gazebo's
+  `shapes.sdf` render in the browser; a terminal opens from the desktop
+  menu with ROS set up; with `ROVER_NET=host` the page still loads and
+  listens on 127.0.0.1 only. `docker/test_desktop.sh` passes.
+- The local `ros2-rover:dev` image is rebuilt with it, so `rover-desktop`
+  also works from branches without these scripts:
+  `docker run --rm -it -p 127.0.0.1:6080:6080 -v "$PWD:/ws" -w /ws ros2-rover:dev rover-desktop`.
+- Zeel accepted the GitHub invite, so the setup PR's review is no longer
+  blocked on it.
+
+**Next**
+- Zeel's ZP-1 RViz check can use it now.
+- Gazebo's `shapes.sdf` ran at about 76% of real time with the Docker VM at
+  4 CPUs and 6 GiB. Consider a bigger VM before ZP-2 and ZP-5.
+
+**Blockers**
+- None new.
+
 ## 2026-11-30: MM drove (MM-1, MM-3, MM-4 Pi part, MM-6)
 
 Branches, stacked in this order on `mm/feat/microros-agent`:
