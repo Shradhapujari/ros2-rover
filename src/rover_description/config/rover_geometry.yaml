@@ -1,0 +1,40 @@
+# Shared rover geometry (plan section 7.3). The URDF and the base controller
+# both read this file; no other file holds these numbers.
+#
+# Frame: base_link is the midpoint between the drive wheels on the floor
+# plane, x forward, z up (REP 105). All lengths in metres, angles in radians.
+#
+# placeholder: true means the values below are plausible guesses for a small
+# two-wheel rover, not measurements. SP replaces them with measured values in
+# SP-5 and removes the flag. Encoder ticks live only in the firmware config.
+placeholder: true
+
+# Drive wheels
+wheel_radius_m: 0.033
+wheel_width_m: 0.026
+wheel_separation_m: 0.170  # centre to centre of the two drive wheels
+wheel_mass_kg: 0.05
+
+# Chassis box, centred left-right on base_link
+chassis_length_m: 0.200
+chassis_width_m: 0.130
+chassis_height_m: 0.050
+chassis_x_offset_m: -0.040  # box centre along x, relative to the wheel axle
+chassis_bottom_z_m: 0.020  # underside of the box above the floor
+chassis_mass_kg: 0.80
+
+# Rear ball caster, touching the floor
+caster_x_m: -0.110
+caster_radius_m: 0.010
+caster_mass_kg: 0.02
+
+# Lidar: origin of lidar_link relative to base_link
+lidar_xyz_m: [0.000, 0.000, 0.120]
+lidar_rpy_rad: [0.0, 0.0, 0.0]
+lidar_mass_kg: 0.17
+
+# Odometry calibration (SP-7). Only the base controller applies these; the
+# URDF always uses the nominal geometry above. 1.0 means no correction.
+calibration:
+  wheel_diameter_ratio: 1.0
+  wheelbase_scale: 1.0

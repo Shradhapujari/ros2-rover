@@ -1,0 +1,147 @@
+<?xml version="1.0"?>
+<!-- Rover model. Every dimension comes from config/rover_geometry.yaml. -->
+<robot name="rover" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Relative to this file. $(dirname) inside load_yaml fails on Jazzy
+       (docs/decisions.md, pitfalls), and lazy_eval="false" loads it once. -->
+  <xacro:property name="geom"
+                  value="${xacro.load_yaml('../config/rover_geometry.yaml')}"
+                  lazy_eval="false"/>
+
+  <xacro:property name="wheel_r" value="${geom['wheel_radius_m']}"/>
+  <xacro:property name="wheel_w" value="${geom['wheel_width_m']}"/>
+  <xacro:property name="wheel_sep" value="${geom['wheel_separation_m']}"/>
+  <xacro:property name="chassis_l" value="${geom['chassis_length_m']}"/>
+  <xacro:property name="chassis_w" value="${geom['chassis_width_m']}"/>
+  <xacro:property name="chassis_h" value="${geom['chassis_height_m']}"/>
+  <xacro:property name="caster_r" value="${geom['caster_radius_m']}"/>
+  <xacro:property name="lidar_xyz" value="${geom['lidar_xyz_m']}"/>
+  <xacro:property name="lidar_rpy" value="${geom['lidar_rpy_rad']}"/>
+
+  <material name="body_grey"><color rgba="0.6 0.6 0.6 1.0"/></material>
+  <material name="tyre_black"><color rgba="0.1 0.1 0.1 1.0"/></material>
+  <material name="lidar_blue"><color rgba="0.2 0.3 0.8 1.0"/></material>
+
+  <!-- Solid box and solid cylinder inertia tensors. -->
+  <xacro:macro name="box_inertial" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m * (y*y + z*z) / 12}" ixy="0" ixz="0"
+               iyy="${m * (x*x + z*z) / 12}" iyz="0"
+               izz="${m * (x*x + y*y) / 12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Cylinder whose axis is the link's z axis. -->
+  <xacro:macro name="cylinder_inertial" params="m r h">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m * (3*r*r + h*h) / 12}" ixy="0" ixz="0"
+               iyy="${m * (3*r*r + h*h) / 12}" iyz="0"
+               izz="${m * r*r / 2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- base_link: midpoint between the drive wheels, on the floor. No inertia
+       here: KDL ignores inertia on the root link. -->
+  <link name="base_link"/>
+
+  <link name="chassis_link">
+    <visual>
+      <geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry>
+      <material name="body_grey"/>
+    </visual>
+    <collision>
+      <geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry>
+    </collision>
+    <xacro:box_inertial m="${geom['chassis_mass_kg']}"
+                        x="${chassis_l}" y="${chassis_w}" z="${chassis_h}"/>
+  </link>
+
+  <joint name="chassis_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="chassis_link"/>
+    <origin xyz="${geom['chassis_x_offset_m']} 0 ${geom['chassis_bottom_z_m'] + chassis_h / 2}"
+            rpy="0 0 0"/>
+  </joint>
+
+  <!-- side: 1 for left (+y), -1 for right (-y). The joint names are fixed by
+       the /wheel_states interface. -->
+  <xacro:macro name="drive_wheel" params="prefix side">
+    <link name="${prefix}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+        <material name="tyre_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${geom['wheel_mass_kg']}"/>
+        <!-- Cylinder about y (the spin axis). -->
+        <inertia ixx="${geom['wheel_mass_kg'] * (3*wheel_r*wheel_r + wheel_w*wheel_w) / 12}"
+                 ixy="0" ixz="0"
+                 iyy="${geom['wheel_mass_kg'] * wheel_r*wheel_r / 2}" iyz="0"
+                 izz="${geom['wheel_mass_kg'] * (3*wheel_r*wheel_r + wheel_w*wheel_w) / 12}"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="0 ${side * wheel_sep / 2} ${wheel_r}" rpy="0 0 0"/>
+      <!-- Positive rotation drives the rover forward on both sides. -->
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:drive_wheel prefix="left" side="1"/>
+  <xacro:drive_wheel prefix="right" side="-1"/>
+
+  <link name="caster_link">
+    <visual>
+      <geometry><sphere radius="${caster_r}"/></geometry>
+      <material name="body_grey"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${caster_r}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${geom['caster_mass_kg']}"/>
+      <inertia ixx="${2 * geom['caster_mass_kg'] * caster_r*caster_r / 5}" ixy="0" ixz="0"
+               iyy="${2 * geom['caster_mass_kg'] * caster_r*caster_r / 5}" iyz="0"
+               izz="${2 * geom['caster_mass_kg'] * caster_r*caster_r / 5}"/>
+    </inertial>
+  </link>
+
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="${geom['caster_x_m']} 0 ${caster_r}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- lidar_link is the scan frame: the driver and Gazebo both publish
+       /scan with frame_id lidar_link. -->
+  <link name="lidar_link">
+    <visual>
+      <origin xyz="0 0 -0.0175" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.035" length="0.035"/></geometry>
+      <material name="lidar_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.0175" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.035" length="0.035"/></geometry>
+    </collision>
+    <xacro:cylinder_inertial m="${geom['lidar_mass_kg']}" r="0.035" h="0.035"/>
+  </link>
+
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="${lidar_xyz[0]} ${lidar_xyz[1]} ${lidar_xyz[2]}"
+            rpy="${lidar_rpy[0]} ${lidar_rpy[1]} ${lidar_rpy[2]}"/>
+  </joint>
+
+</robot>
