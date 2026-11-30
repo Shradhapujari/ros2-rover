@@ -91,6 +91,10 @@ four repos at once.
   force-pushes, no deleting `main`.
 - The rules apply to admins too, so the repo owner cannot push to `main` or
   merge without a review either.
+- Repo merge settings: "Rebase and merge" is the only merge method, so each
+  commit keeps its real author, and merged branches are deleted
+  automatically. When a stacked PR's base branch is deleted this way, GitHub
+  moves that PR's base to the merged PR's base.
 
 `colcon build and test (Jazzy)` is the build job's name on the setup branch.
 From MM-2 on, a small job with that name passes only when every job of the
