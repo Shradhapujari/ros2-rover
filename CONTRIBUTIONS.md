@@ -28,6 +28,9 @@ Lead: SP. Team of 3; each person owns one workstream.
   `scripts/pi/setup.sh` and `scripts/pi/usb_ids.sh`.
 - 2026-11-30: micro-ROS agent as a boot service on the Pi (plan task MM-4,
   Pi part): the `rover-microros-agent` systemd unit from `setup.sh`.
+- 2026-11-30: Wi-Fi round-trip test tool (plan task MM-6, tool only):
+  `rover_network` with `rtt_probe` and `rtt_echo`, tests, and
+  `ROVER_NET=host` for `docker/run.sh`.
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 

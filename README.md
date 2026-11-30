@@ -79,6 +79,35 @@ Over serial (the default once `ROVER_ESP32_USB_ID` is set) it starts when the
 ESP32 is plugged in and stops when it is unplugged; with `ROVER_AGENT=udp` it
 starts at boot. `journalctl -u rover-microros-agent` shows its log.
 
+### Wi-Fi round-trip test
+
+`rover_network` measures message loss and round-trip time between two
+machines over DDS (plan task MM-6; the protocol is in `docs/plan.md`
+section 6). The echo runs on the Pi, the probe on the laptop, both with the
+same `msg` (`twist` or `scan`).
+
+On the Pi, where the `robot` image has the workspace built in:
+
+```bash
+docker run --rm --net=host --ipc=host ros2-rover:robot \
+  ros2 run rover_network rtt_echo --ros-args -p msg:=twist
+```
+
+On the laptop, inside `ROVER_NET=host docker/run.sh`, after
+`colcon build --base-paths src` and `source install/setup.bash`:
+
+```bash
+ros2 run rover_network rtt_probe --ros-args -p msg:=twist -p rate_hz:=50.0 \
+  -p duration_s:=300.0 -p run:=1 -p driver:=MM
+```
+
+The probe writes `results/network/<run_id>.csv` and `.json`. It times each
+message on its own clock, so the two clocks need not agree, and a message
+that never comes back counts as lost. Commit before a real run: the `.json`
+records the commit, marked `-dirty` if there were uncommitted changes. On
+macOS, Docker's VM is not on the Wi-Fi network by default, so the probe
+cannot reach the Pi from there; see `docs/handoff.md`.
+
 Lint and secret checks run on every commit through pre-commit:
 
 ```bash
