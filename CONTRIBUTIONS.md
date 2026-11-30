@@ -31,6 +31,9 @@ Lead: SP. Team of 3; each person owns one workstream.
 - 2026-11-30: Wi-Fi round-trip test tool (plan task MM-6, tool only):
   `rover_network` with `rtt_probe` and `rtt_echo`, tests, and
   `ROVER_NET=host` for `docker/run.sh`.
+- 2026-11-30: Robot image without test or screen dependencies (follow-up
+  to MM-2): rosdep dependency types, `ROBOT_SKIP_KEYS`, and
+  `-DBUILD_TESTING=OFF` in the `Dockerfile`.
 - 2026-11-30: Browser desktop for RViz and Gazebo in the dev image
   (follow-up to MM-2): `rover-desktop`, `ROVER_GUI=1` for `docker/run.sh`,
   and `docker/test_desktop.sh`.

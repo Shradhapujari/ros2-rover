@@ -15,6 +15,9 @@ ARG ROS_DISTRO=jazzy
 # neither installs their dependencies nor builds them. Directory name must
 # match the package name.
 ARG SIM_ONLY_PACKAGES="rover_gazebo"
+# rosdep keys the robot image skips: tools for a screen, which the Pi has
+# none of. The dev image installs them.
+ARG ROBOT_SKIP_KEYS="rviz2 joint_state_publisher joint_state_publisher_gui"
 
 FROM ros:${ROS_DISTRO}-ros-base AS robot-base
 ARG ROS_DISTRO
@@ -54,10 +57,17 @@ RUN mkdir -p src /tmp/manifests/all/src /tmp/manifests/robot/src \
 
 FROM robot-base AS robot-deps
 ARG ROS_DISTRO
+ARG ROBOT_SKIP_KEYS
 COPY --from=manifests /tmp/manifests/robot /tmp/manifests
+# Build and run dependencies only: the robot image builds without tests, so
+# test dependencies are left out, and so are ROBOT_SKIP_KEYS. The dev stage,
+# which starts from here, installs everything.
 RUN apt-get update \
  && rosdep update --rosdistro "${ROS_DISTRO}" \
  && rosdep install --from-paths /tmp/manifests/src --ignore-src -y --rosdistro "${ROS_DISTRO}" \
+      --dependency-types build --dependency-types buildtool \
+      --dependency-types build_export --dependency-types buildtool_export \
+      --dependency-types exec --skip-keys "${ROBOT_SKIP_KEYS}" \
  && rm -rf /var/lib/apt/lists/* /tmp/manifests
 COPY docker/entrypoint.sh /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
@@ -73,7 +83,7 @@ COPY --from=manifests /tmp/ctx/src /ws/src
 # hadolint ignore=SC2086
 RUN source "/opt/ros/${ROS_DISTRO}/setup.bash" \
  && colcon build --base-paths src --packages-skip ${SIM_ONLY_PACKAGES} \
-      --cmake-args -DCMAKE_BUILD_TYPE=Release \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
  && rm -rf build log
 
 FROM robot-deps AS dev

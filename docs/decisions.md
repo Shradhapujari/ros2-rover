@@ -139,6 +139,23 @@ add and remove events start and stop it. Not tested with a real ESP32.
   driver, notes and all parameters; `config` is null because the
   parameters are given on the command line.
 
+## 2026-11-30: The robot image installs no test or screen dependencies
+
+**Proposed** by MM (follow-up to MM-2). The robot image runs rosdep with
+only the build and run dependency types, and skips the keys in
+`ROBOT_SKIP_KEYS` (`rviz2`, `joint_state_publisher`,
+`joint_state_publisher_gui`), because the Pi has no screen. It builds the
+workspace with `-DBUILD_TESTING=OFF`, since the test dependencies are not
+there. Packages declare their dependencies as usual; nobody has to split
+`package.xml` files for the Pi.
+- Found while reviewing ZP-1: `rover_description` correctly lists RViz,
+  joint_state_publisher and `liburdfdom-tools`. Without this change, all
+  three would be installed on the Pi.
+- The dev image starts from the same stage but then installs every
+  dependency of every package, so laptops and CI keep RViz and the tests.
+- A launch file that starts RViz cannot run on the Pi. Bringup on the Pi
+  uses launch files without it.
+
 ## 2026-11-30: RViz and Gazebo windows from the dev container
 
 **Proposed** by MM (follow-up to MM-2). Sessions run on MM's Mac, where
