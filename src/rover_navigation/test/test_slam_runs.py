@@ -39,7 +39,6 @@ ROOM_HALF_Y = 1.5
 SAMPLES = 360
 LIDAR_HEIGHT = 0.12
 TURN_RATE = 0.5  # rad/s, on the spot
-WALLS = {'north', 'south', 'east', 'west'}
 
 
 def wall_distance(angle):
@@ -50,32 +49,57 @@ def wall_distance(angle):
     return min(tx, ty)
 
 
-def classify_occupied(grid):
-    """Walls the occupied cells lie on, and any occupied cells that are on no wall.
+def check_room(grid):
+    """Problems with the mapped room (empty if it looks right), and a summary for messages.
 
-    map, odom and base_link start together and the robot only turns, so map
-    coordinates are room coordinates.
+    Measured on the occupied cells' own bounding box rather than room coordinates,
+    because slam_toolbox may place the map frame slightly off the robot's start. What
+    must come out right is the room's size and shape: a 4 x 3 m rectangle whose four
+    walls are mostly filled in and with nothing occupied inside.
     """
     res = grid.info.resolution
     ox, oy = grid.info.origin.position.x, grid.info.origin.position.y
     width = grid.info.width
+    cells = [
+        (ox + (i % width + 0.5) * res, oy + (i // width + 0.5) * res)
+        for i, v in enumerate(grid.data)
+        if v == 100
+    ]
+    if not cells:
+        return ['no occupied cells'], 'empty map'
+    xs, ys = [c[0] for c in cells], [c[1] for c in cells]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    summary = (
+        f'{len(cells)} occupied cells spanning x {x0:.2f}..{x1:.2f}, y {y0:.2f}..{y1:.2f} '
+        f'(origin {ox:.2f}, {oy:.2f}; {width} x {grid.info.height} cells)'
+    )
+    problems = []
     tol = 2 * res
-    walls, stray, n_occupied = set(), [], 0
-    for i, v in enumerate(grid.data):
-        if v != 100:
-            continue
-        n_occupied += 1
-        x = ox + (i % width + 0.5) * res
-        y = oy + (i // width + 0.5) * res
-        on_x_wall = abs(abs(x) - ROOM_HALF_X) <= tol and abs(y) <= ROOM_HALF_Y + tol
-        on_y_wall = abs(abs(y) - ROOM_HALF_Y) <= tol and abs(x) <= ROOM_HALF_X + tol
-        if on_x_wall:
-            walls.add('east' if x > 0 else 'west')
-        if on_y_wall:
-            walls.add('north' if y > 0 else 'south')
-        if not (on_x_wall or on_y_wall):
-            stray.append((round(x, 2), round(y, 2)))
-    return walls, stray, n_occupied
+    for axis, size, want in (('x', x1 - x0, 2 * ROOM_HALF_X), ('y', y1 - y0, 2 * ROOM_HALF_Y)):
+        if abs(size - want) > 3 * res:
+            problems.append(f'room is {size:.2f} m along {axis}, expected {want:.2f} m')
+    # Cells along each wall, as a share of that wall's length in cells.
+    edges = {
+        'west': ({round(y / res) for x, y in cells if abs(x - x0) <= tol}, y1 - y0),
+        'east': ({round(y / res) for x, y in cells if abs(x - x1) <= tol}, y1 - y0),
+        'south': ({round(x / res) for x, y in cells if abs(y - y0) <= tol}, x1 - x0),
+        'north': ({round(x / res) for x, y in cells if abs(y - y1) <= tol}, x1 - x0),
+    }
+    for name, (filled, length) in edges.items():
+        share = len(filled) / max(1.0, length / res)
+        if share < 0.5:
+            problems.append(f'{name} wall only {share:.0%} filled')
+    inside = [
+        (round(x, 2), round(y, 2))
+        for x, y in cells
+        if x0 + tol < x < x1 - tol and y0 + tol < y < y1 - tol
+    ]
+    if inside:
+        problems.append(f'{len(inside)} occupied cells inside the room, e.g. {inside[:5]}')
+    free = sum(1 for v in grid.data if v == 0)
+    if free <= len(cells):
+        problems.append('the room interior is not mapped as free space')
+    return problems, summary
 
 
 class FakeRobot(Node):
@@ -157,16 +181,16 @@ def test_slam_toolbox_maps_the_room(isolated_domain):
     executor = SingleThreadedExecutor()
     executor.add_node(robot)
     has_map_to_odom = False
-    walls = set()
+    problems = ['no map yet']
     try:
         deadline = time.monotonic() + 90.0
-        while time.monotonic() < deadline and not (walls == WALLS and has_map_to_odom):
+        while time.monotonic() < deadline and (problems or not has_map_to_odom):
             executor.spin_once(timeout_sec=0.1)
             has_map_to_odom = has_map_to_odom or robot.tf_buffer.can_transform(
                 'map', 'odom', rclpy.time.Time()
             )
             if robot.maps:
-                walls, _, _ = classify_occupied(robot.maps[-1])
+                problems, _ = check_room(robot.maps[-1])
             assert launch.poll() is None, 'slam.launch.py exited early'
     finally:
         executor.shutdown()
@@ -184,8 +208,5 @@ def test_slam_toolbox_maps_the_room(isolated_domain):
     grid = robot.maps[-1]
     assert grid.header.frame_id == 'map'
     assert grid.info.resolution == pytest.approx(0.05)
-    walls, stray, n_occupied = classify_occupied(grid)
-    assert walls == WALLS, f'walls in the map: {sorted(walls)}'
-    assert not stray, f'occupied cells off the walls: {stray[:10]}'
-    free = sum(1 for v in grid.data if v == 0)
-    assert free > n_occupied, 'the room interior should be mapped as free space'
+    problems, summary = check_room(grid)
+    assert not problems, f'{problems}; {summary}'
