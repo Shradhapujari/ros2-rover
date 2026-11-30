@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<!-- Gazebo Harmonic tags. Included by rover.urdf.xacro after its geometry
+     properties; the real rover ignores everything in here. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Placeholder lidar settings until SP-1 names the RPLIDAR model. -->
+  <xacro:property name="lidar_rate_hz" value="10"/>
+  <xacro:property name="lidar_samples" value="360"/>
+  <xacro:property name="lidar_range_min_m" value="0.15"/>
+  <xacro:property name="lidar_range_max_m" value="12.0"/>
+
+  <gazebo>
+    <!-- Moves the model from /cmd_vel. Its odometry and TF stay on Gazebo
+         topics that are never bridged: the base controller publishes /odom
+         and odom->base_link from /wheel_states, as on the rover (decision 5). -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${wheel_sep}</wheel_separation>
+      <wheel_radius>${wheel_r}</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/model/rover/gz_odometry</odom_topic>
+      <tf_topic>/model/rover/gz_tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+    </plugin>
+
+    <!-- Wheel positions and velocities, bridged to /wheel_states. -->
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <topic>/model/rover/wheel_states</topic>
+      <joint_name>left_wheel_joint</joint_name>
+      <joint_name>right_wheel_joint</joint_name>
+    </plugin>
+  </gazebo>
+
+  <!-- Fixed joints are merged into base_link when the URDF becomes SDF, so
+       the scan's frame is set explicitly. -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <topic>/scan</topic>
+      <update_rate>${lidar_rate_hz}</update_rate>
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>${lidar_samples}</samples>
+            <resolution>1</resolution>
+            <min_angle>${-pi}</min_angle>
+            <max_angle>${pi}</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>${lidar_range_min_m}</min>
+          <max>${lidar_range_max_m}</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- The ball caster slides instead of rolling. -->
+  <gazebo reference="caster_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+
+  <gazebo reference="left_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+  <gazebo reference="right_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+</robot>

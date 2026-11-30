@@ -144,4 +144,6 @@
             rpy="${lidar_rpy[0]} ${lidar_rpy[1]} ${lidar_rpy[2]}"/>
   </joint>
 
+  <xacro:include filename="rover.gazebo.xacro"/>
+
 </robot>
