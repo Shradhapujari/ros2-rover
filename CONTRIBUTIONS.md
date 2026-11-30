@@ -19,6 +19,8 @@ Lead: SP. Team of 3; each person owns one workstream.
 - 2026-11-30: `rover_description` (ZP-1): shared geometry file with
   placeholder values, rover URDF/xacro built from it, display launch, RViz
   config and the URDF test.
+- 2026-11-30: `rover_gazebo` (ZP-2): room world, ros_gz bridge config, sim
+  launch, the robot's Gazebo tags and the sim config test.
 
 ## Shradha Pujari (SP): lead; hardware, ESP32 firmware and PID, odometry
 
