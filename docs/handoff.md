@@ -3,6 +3,37 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: ZP drove (ZP-3 base controller, first version)
+
+Branch: `zp/feat/base-controller`, stacked on `zp/feat/urdf` (it reads
+`rover_geometry.yaml`). Plan task ZP-3.
+
+**Done**
+- `src/rover_base` (ament_python): `kinematics.py` (wheel speeds, body twist,
+  odometry from wheel position changes with a mid-step heading, calibration
+  factors) and the `base_controller` node: `/cmd_vel` to `/wheel_cmd` at
+  50 Hz with zeros once `/cmd_vel` is over 0.5 s old (node clock, so it works
+  with `use_sim_time`); `/wheel_states` to `/odom`, TF `odom`->`base_link`
+  and `/joint_states`, joints looked up by name, first message only sets the
+  reference. `launch/base_controller.launch.py` (`use_sim_time`,
+  `geometry_file`).
+- 12 kinematics unit tests pass locally (no ROS). The two node tests (stale
+  `/cmd_vel` drops to zeros; odometry from swapped-order wheel states) need
+  rclpy, so they run in CI only.
+
+**Next**
+- Agree the calibration formula with SP in L-1. The code uses a proposed
+  UMBmark-style definition (see `calibrated_geometry`); changing it is one
+  function.
+- QoS from L-1. Drive it in sim once ZP-2 exists and compare `/odom` with
+  Gazebo's true pose (TODO(measure)).
+- Tell MM the launch file name and arguments for MM-7.
+
+**Blockers**
+- L-1 (`docs/interfaces.md`) not started. `CODEOWNERS` lists
+  `/src/rover_base/` under SP, but plan decision 2 gives it to ZP; SP to fix
+  in `CODEOWNERS`.
+
 ## 2026-11-30: ZP drove (ZP-1 URDF)
 
 Branch: `zp/feat/urdf`, off `sp/chore/team-setup`. Plan task ZP-1.
