@@ -46,7 +46,8 @@ jobs:
     # ESP32 firmware in firmware/: native unit tests for lib/control, then the
     # board build. No path filter, so the check always reports and can become
     # required on main (a workflow skipped by a path filter never reports, and
-    # a required check then blocks the PR). See docs/decisions.md.
+    # a required check then blocks the PR). No ~/.platformio cache: it is too
+    # big for the time it saves. See docs/decisions.md.
     name: Firmware build and native tests
     runs-on: ubuntu-24.04
     env:
@@ -59,11 +60,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Cache PlatformIO platforms and toolchains
-        uses: actions/cache@v6
-        with:
-          path: ~/.platformio
-          key: platformio-${{ runner.os }}-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('firmware/platformio.ini') }}
       - name: Install PlatformIO Core
         run: pip install "platformio==${PLATFORMIO_VERSION}"
       - name: Native unit tests (lib/control)
