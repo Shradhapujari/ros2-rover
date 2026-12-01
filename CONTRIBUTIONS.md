@@ -20,4 +20,8 @@ Lead: SP. Team of 3; each person owns one workstream.
 
 ## Shradha Pujari (SP): lead; hardware, ESP32 firmware and PID, odometry
 
-- Nothing merged yet.
+- 2026-11-30: SP-2 firmware skeleton, session 1 (`sp/feat/firmware-skeleton`):
+  PlatformIO project in `firmware/` with ESP32 and native environments; wheel-speed
+  PID with feed-forward and anti-windup, encoder tick conversion, 0.5 s command
+  watchdog and acceleration ramp as plain C++ in `firmware/lib/control/`; 17 native
+  Unity tests. Written with Claude Code; not taken from the pre-kickoff draft.
