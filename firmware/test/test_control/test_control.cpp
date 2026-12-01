@@ -103,7 +103,7 @@ void test_pid_ignores_non_positive_dt() {
 
 void test_encoder_one_revolution_is_two_pi() {
   WheelEncoder enc(1000.0f, 1);
-  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 3.1415927f, enc.position_rad(1000));
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 6.2831853f, enc.position_rad(1000));
 }
 
 void test_encoder_velocity() {
