@@ -13,6 +13,11 @@ Lead: SP. Team of 3; each person owns one workstream.
   `.env.example`, pre-commit hooks and the CI workflow. Setup is the lead's
   task; MM drove this session because SP was not at the keyboard, and SP
   reviews it.
+- 2026-11-30: MM-5 firmware CI (`mm/feat/firmware-ci`, stacked on
+  `sp/feat/firmware-skeleton`): the `Firmware build and native tests` job in
+  `.github/workflows/ci.yml` runs `pio test -e native` and `pio run -e esp32`
+  on every PR with PlatformIO Core pinned. Checked on GitHub: it passes on
+  SP's firmware and fails on a deliberately broken test (reverted).
 
 ## Zeel Patel (ZP): URDF, simulation, slam_toolbox and Nav2
 

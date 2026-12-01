@@ -3,6 +3,39 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: MM drove (MM-5)
+
+Branch: `mm/feat/firmware-ci`, stacked on SP's `sp/feat/firmware-skeleton`
+(3d79863) so the job runs on the real firmware. Draft PR #12.
+
+**Done**
+- `firmware` job in `.github/workflows/ci.yml`, named `Firmware build and
+  native tests`: `ubuntu-24.04` (amd64), PlatformIO Core 6.2.0 from pip, then
+  `pio test -e native` and `pio run -e esp32` from `firmware/`. No path
+  filter and no `~/.platformio` cache; `docs/decisions.md` says why.
+- The job sits between `lint` and `build-test`, so `ci.yml` merges cleanly
+  with the rewrite in #1 (checked with `git merge-tree`).
+- Checked locally: actionlint 1.7.7 and pre-commit pass; `pio test -e native`
+  passes in `python:3.12-slim` with PlatformIO 6.2.0. The ESP32 env was not
+  built locally because colima's disk is nearly full.
+- Checked on GitHub: run 46562467123 passed on SP's firmware (native tests
+  and ESP32 build). Run 46562868996 failed on commit dacb0ef, which breaks
+  one encoder test; ebfe833 reverts it.
+
+**Next**
+- After SP's firmware PR and #1 merge: rebase this branch onto `main`
+  (`ci.yml` merges cleanly; `docs/handoff.md` and `CONTRIBUTIONS.md` need a
+  hand merge), then mark #12 ready for review.
+- MM: add `Firmware build and native tests` to the required checks on `main`
+  once the job is on `main`. Before that, PRs into `main` never get the
+  check and would be blocked.
+- SP: `espressif32@9.0.0` installs the RISC-V toolchain and gdb for an
+  `esp32dev` build. That download is about half of the ESP32 step in CI;
+  SP's call whether to trim it.
+
+**Blockers**
+- Setup PR and SP's firmware PR not opened yet, so nothing can merge.
+
 ## 2026-11-30: SP drove (SP-2 firmware skeleton, session 2)
 
 Branch: `sp/feat/firmware-skeleton`. Session ran on SP's Mac.

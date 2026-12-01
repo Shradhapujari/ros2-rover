@@ -72,6 +72,25 @@ Claude Code adds. MM's own Claude Code settings say never to add AI
 attribution to commits or PRs, so the setup commits have no such trailer. The
 team needs to pick one rule and update `CLAUDE.md` in all four repos.
 
+## 2026-11-30: Firmware CI runs on every PR, without a PlatformIO cache
+
+**Proposed** by MM (CI owner), plan task MM-5. The `Firmware build and native
+tests` job in `ci.yml` runs `pio test -e native`, then `pio run -e esp32`, on
+an amd64 runner with PlatformIO Core pinned.
+- No path filter. A workflow skipped by a path filter never reports its
+  checks, so once this job is a required check on `main`, every PR that does
+  not touch `firmware/` would wait for it forever. A job-level skip would
+  need a changed-files step. The job took 2.5 min on run 46562467123 and runs
+  next to the image build, which took 4 to 8 min on amd64 (runs 46478696030
+  and 46551391132), so it adds no time to a PR.
+- No `~/.platformio` cache. Measured on PR #12 (runs 46562467123 and
+  46562868996): the cache is 2.6 GB, because `espressif32@9.0.0` installs the
+  Xtensa and RISC-V toolchains and both gdbs. Restoring it took 52 s;
+  downloading everything took 83 s. The repo's Actions cache was already
+  over its 10 GB limit (13.2 GB) with the Docker layer caches, which save
+  minutes, and a 2.6 GB entry per PR would push them out. Revisit if the
+  firmware toolchain gets smaller or this job becomes the slowest one.
+
 ## Pitfalls seen in the pre-kickoff draft (2026-11-29)
 
 Not decisions; things the draft hit on Jazzy, recorded so nobody loses time on
