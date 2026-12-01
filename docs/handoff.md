@@ -3,6 +3,35 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: SP drove (SP-2 firmware skeleton, session 1)
+
+Branch: `sp/feat/firmware-skeleton`, based on `sp/chore/team-setup` because
+`main` is still empty. Session ran on SP's Mac, not MM's machine.
+
+**Done**
+- PlatformIO project in `firmware/` with `esp32` and `native` environments.
+- `firmware/lib/control/`: wheel-speed PID (feed-forward, derivative on
+  measurement, anti-windup), encoder tick conversion with per-wheel sign,
+  0.5 s command watchdog, acceleration ramp. Plain C++, no Arduino headers.
+- `firmware/include/config.h`: pins, ticks per wheel rev and PID gains left
+  as TODO (-1 or 0) until SP-1, SP-3, SP-5 and SP-6. `src/main.cpp` is a
+  stub that drives no motors.
+- Checked: `pio test -e native` 17 passed (the anti-windup test fails when
+  the guard is removed); `pio run -e esp32` builds with no warnings;
+  clang-format clean.
+
+**Next**
+- SP-2 session 2: motor driver PWM (LEDC), quadrature encoder interrupts,
+  50 Hz control loop in `main.cpp`. Pins come from SP-1 and SP-3.
+- After the setup PR merges: rebase this branch onto `main`, open the PR
+  (MM reviews), then MM adds the firmware CI job (MM-5).
+- Board in `platformio.ini` is `esp32dev`; change it if SP-1 finds another.
+
+**Blockers**
+- Setup PR not opened yet, so nothing can merge.
+- Pre-commit hooks were not installed on SP's Mac; clang-format was run by
+  hand. Run `pre-commit install` before the next commit.
+
 ## 2026-11-29: MM drove
 
 Branch: `sp/chore/team-setup` (plan draft on `sp/docs/plan`)
