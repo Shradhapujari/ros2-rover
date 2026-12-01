@@ -11,22 +11,32 @@
 
 namespace config {
 
-// Pin map. -1 = not assigned yet. TODO(SP-3): fill from docs/wiring.md.
+// Pin map for a TB6612FNG driver (the pre-kickoff draft's assumption; SP-1 confirms
+// the driver). -1 = not assigned yet. TODO(SP-3): fill from docs/wiring.md.
+constexpr int kLeftIn1Pin = -1;
+constexpr int kLeftIn2Pin = -1;
 constexpr int kLeftPwmPin = -1;
-constexpr int kLeftDirPin = -1;
+constexpr int kRightIn1Pin = -1;
+constexpr int kRightIn2Pin = -1;
 constexpr int kRightPwmPin = -1;
-constexpr int kRightDirPin = -1;
 constexpr int kDriverStandbyPin = -1;
 constexpr int kLeftEncAPin = -1;
 constexpr int kLeftEncBPin = -1;
 constexpr int kRightEncAPin = -1;
 constexpr int kRightEncBPin = -1;
 
+// Motor PWM. 20 kHz is above hearing; at 80 MHz LEDC clock that allows up to 11 bits.
+constexpr uint32_t kPwmFrequencyHz = 20000;
+constexpr uint8_t kPwmResolutionBits = 10;
+
 // Encoder ticks per wheel revolution (quadrature, after the gearbox). TODO(measure) in SP-5.
 constexpr float kTicksPerWheelRev = 0.0f;
-// +1 or -1 so that both wheels read positive when the rover drives forward. TODO(SP-3).
+// +1 or -1 so that a positive command drives the wheel forward and forward reads positive.
+// The motors face opposite ways, so one side is usually -1. TODO(SP-3): check on the bench.
 constexpr int kLeftEncoderSign = 1;
 constexpr int kRightEncoderSign = -1;
+constexpr int kLeftMotorSign = 1;
+constexpr int kRightMotorSign = -1;
 
 // PID defaults, the same layout as /motor_config. TODO(measure) in SP-6.
 constexpr float kKp = 0.0f;

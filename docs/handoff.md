@@ -3,6 +3,34 @@
 Updated at the end of every session. Newest first. Each entry: who drove,
 branch, done, next, blockers.
 
+## 2026-11-30: SP drove (SP-2 firmware skeleton, session 2)
+
+Branch: `sp/feat/firmware-skeleton`. Session ran on SP's Mac.
+
+**Done**
+- `lib/control/quadrature.h` (table decoder, 4 counts per cycle, missed edge
+  counts 0) and `lib/control/wheel_controller.h` (one wheel's 50 Hz step:
+  ticks to speed, ramp, PID; stopped = duty 0 and a clean restart).
+- `src/main.cpp`: TB6612FNG driver (IN1/IN2/PWM per channel, duty 0 = short
+  brake), encoder interrupts on both edges of A and B, 50 Hz loop. Hardware is
+  never touched while `config.h` has a pin at -1 or ticks per rev at 0.
+- `platformio.ini` pins `espressif32@9.0.0`.
+- Checked: `pio test -e native` 23 passed; `pio run -e esp32` builds with no
+  warnings, also once with dummy pins so the hardware path compiles and links
+  (config reverted); pre-commit passes. Not run on a board yet.
+
+**Next**
+- SP-1: confirm the motor driver (TB6612FNG assumed) and the board.
+- SP-3: fill the pins in `config.h`; check the motor and encoder signs on the
+  bench (right side assumed -1).
+- SP-4: wheel commands and `watchdog.feed()` come from `/wheel_cmd`. Check that
+  `micro_ros_platformio` supports this platform (Arduino-ESP32 core 4.x); pin
+  an older platform if not.
+- After the setup PR merges: rebase onto `main`, open the PR (MM reviews).
+
+**Blockers**
+- Setup PR not opened yet, so nothing can merge.
+
 ## 2026-11-30: SP drove (SP-2 firmware skeleton, session 1)
 
 Branch: `sp/feat/firmware-skeleton`, based on `sp/chore/team-setup` because
@@ -30,7 +58,7 @@ Branch: `sp/feat/firmware-skeleton`, based on `sp/chore/team-setup` because
 **Blockers**
 - Setup PR not opened yet, so nothing can merge.
 - Pre-commit hooks were not installed on SP's Mac; clang-format was run by
-  hand. Run `pre-commit install` before the next commit.
+  hand. (Installed later the same day.)
 
 ## 2026-11-29: MM drove
 

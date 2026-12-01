@@ -25,3 +25,6 @@ Lead: SP. Team of 3; each person owns one workstream.
   PID with feed-forward and anti-windup, encoder tick conversion, 0.5 s command
   watchdog and acceleration ramp as plain C++ in `firmware/lib/control/`; 17 native
   Unity tests. Written with Claude Code; not taken from the pre-kickoff draft.
+- 2026-11-30: SP-2 session 2: quadrature decoder and per-wheel controller step in
+  `firmware/lib/control/`, TB6612FNG motor driver, encoder interrupts and the 50 Hz
+  loop in `firmware/src/main.cpp`; 23 native tests. Not yet run on a board.
