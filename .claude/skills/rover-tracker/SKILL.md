@@ -28,7 +28,7 @@ Don't duplicate: NOW.md holds one line per item and links the issue, branch or h
 
 ## When
 
-1. **Session start:** read `docs/NOW.md`, tell the human their Doing item and its next step in two lines max.
+1. **Session start:** run `scripts/sync-fork.sh` (if present) and mention any branch it lists as behind; then read `docs/NOW.md`, tell the human their Doing item and its next step in two lines max. The script pushes to the human's fork, so run it only after they say yes for this session.
 2. **Task moves** (starts, finishes, blocks): edit NOW.md right away, not at the end.
 3. **Session end:** NOW.md matches reality, then write the handoff.md entry as usual.
 4. Before a 3+ step task: write the steps under the Doing item as a checklist and tick them as you go.
