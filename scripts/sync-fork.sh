@@ -5,7 +5,8 @@
 #
 # Usage: scripts/sync-fork.sh
 # Env:   UPSTREAM (default upstream), ORIGIN (default origin), BASE (default main)
-# Exit:  0 synced or already level; 1 refused (diverged or uncommitted changes)
+# Exit:  0 synced, already level, or not a fork (no $UPSTREAM remote);
+#        1 refused (diverged or uncommitted changes), or local main left alone
 set -euo pipefail
 
 UPSTREAM="${UPSTREAM:-upstream}"
@@ -14,6 +15,11 @@ BASE="${BASE:-main}"
 UP="$UPSTREAM/$BASE"
 
 cd "$(git rev-parse --show-toplevel)"
+# Working straight in the team repo (origin is the team repo, no upstream):
+# there is no fork to sync.
+if ! git remote get-url "$UPSTREAM" >/dev/null 2>&1; then
+  echo "no $UPSTREAM remote: not a fork, nothing to sync"; exit 0
+fi
 git fetch -q --prune "$UPSTREAM"
 git fetch -q --prune "$ORIGIN"
 
@@ -50,6 +56,9 @@ elif ! git merge-base --is-ancestor "$local_main" "$UP"; then
 elif [ "$on_main" = 1 ]; then
   git merge -q --ff-only "$UP"
   echo "local: $BASE -> $(git rev-parse --short HEAD)"
+elif grep -qx "branch refs/heads/$BASE" < <(git worktree list --porcelain); then
+  echo "local: $BASE is checked out in another worktree; left alone" >&2
+  status=1
 else
   git fetch -q . "refs/remotes/$UP:refs/heads/$BASE"
   echo "local: $BASE -> $(git rev-parse --short "$BASE")"

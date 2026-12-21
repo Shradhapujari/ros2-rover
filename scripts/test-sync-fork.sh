@@ -56,7 +56,21 @@ git -C "$T/work" checkout -q -- a.txt
 (cd "$T/work" && "$SYNC" >/dev/null) || fail "clean main should sync"
 [ "$(sha "$T/work" main)" = "$(sha "$T/up.git" main)" ] || fail "checked-out main not moved"
 
-# 5. Fork main has its own commit: refuse, never force.
+# 5. Main checked out in another worktree: fork still synced, local main left
+#    alone, behind report still printed, exit 1.
+git -C "$T/work" switch -q sp/x
+git -C "$T/work" worktree add -q "$T/wt" main
+commit "$T/team" d.txt
+git -C "$T/team" push -q origin main
+before="$(sha "$T/work" main)"
+if out="$(cd "$T/work" && "$SYNC" 2>&1)"; then fail "main in a worktree should exit 1"; fi
+grep -q 'checked out in another worktree' <<<"$out" || fail "no worktree message: $out"
+grep -q 'behind sp/x' <<<"$out" || fail "no behind report after worktree: $out"
+[ "$(sha "$T/work" main)" = "$before" ] || fail "main in a worktree was moved"
+[ "$(sha "$T/fork.git" main)" = "$(sha "$T/up.git" main)" ] || fail "fork main not moved"
+git -C "$T/work" worktree remove "$T/wt"
+
+# 6. Fork main has its own commit: refuse, never force.
 git clone -q "$T/fork.git" "$T/other"
 commit "$T/other" own.txt
 git -C "$T/other" push -q origin main
@@ -64,4 +78,9 @@ forked="$(sha "$T/fork.git" main)"
 if (cd "$T/work" && "$SYNC" >/dev/null 2>&1); then fail "diverged fork should refuse"; fi
 [ "$(sha "$T/fork.git" main)" = "$forked" ] || fail "diverged fork main was changed"
 
-echo "PASS: sync-fork (5 cases)"
+# 7. Not a fork (origin is the team repo, no upstream): clear message, exit 0.
+git clone -q "$T/up.git" "$T/direct"
+out="$(cd "$T/direct" && "$SYNC" 2>&1)" || fail "no upstream should exit 0: $out"
+grep -q 'not a fork' <<<"$out" || fail "no not-a-fork message: $out"
+
+echo "PASS: sync-fork (7 cases)"
