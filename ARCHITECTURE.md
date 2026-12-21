@@ -1,7 +1,8 @@
 # Architecture
 
 How the rover's pieces fit together. The source of truth for topic types,
-rates, frames and QoS is `docs/interfaces.md`; this file is the map, that
+rates, frames and QoS is `docs/interfaces.md` (on `sp/docs/interfaces` until
+its PR merges); this file is the map, that
 file is the contract. If they disagree, `docs/interfaces.md` wins and this
 file gets fixed.
 
@@ -85,10 +86,15 @@ flowchart LR
     E -- "/wheel_states" --> SAME
     R -- "/scan" --> SAME
     G -- "/wheel_states, /scan, /clock" --> SAME
+    SAME -- "/cmd_vel" --> G
 ```
 
 In sim, Gazebo DiffDrive's own odometry and TF are not bridged, and every node
 runs with `use_sim_time: true`.
+
+In sim the robot moves from `/cmd_vel` through DiffDrive, not from
+`/wheel_cmd`. So the base controller's 0.5 s stop does not stop the robot in
+Gazebo; only the real rover has both stops.
 
 ## 3. Core modules
 
@@ -166,7 +172,7 @@ are fixed in `docs/decisions.md` before any run.
 | `odom_drift` | UMBmark square error, before and after calibration | SP |
 | `network` | Wi-Fi loss, round-trip p50/p95 per RMW | MM |
 | link drop | Stop time when the link dies | MM (+SP present) |
-| Nav2 goals | Success rate with 95% CI | ZP |
+| Nav2 goals | Success rate with 95% CI | ZP (sim), SP (real rover) |
 
 ## 8. Keeping this file current
 

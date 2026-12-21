@@ -11,13 +11,12 @@ Last updated: 2026-12-11 (SP)
 
 ## Next
 
-- [SP] Open the L-2 test protocols PR — `sp/docs/test-protocols` — next: rebase once #13 merges
+- [SP] Open the L-2 test protocols PR — `sp/docs/test-protocols` — next: rebase and open it (#13 merged Dec 3)
 - [SP] SP-3: record whether the ESP32 runs from USB or the battery — next: check the wiring and write it in `docs/decisions.md`
 - [SP] Firmware skeleton — `sp/feat/firmware-skeleton` — next: TODO(SP)
 
 ## Blocked
 
-- [SP] L-2 PR waits on #13 — unblocks when ZP approves
 - [MM] Link-drop runs — settle how `stop_time_ms` is measured with USB unplugged or the agent killed
 - [ZP] #23 — switch final error to Gazebo true pose in sim
 
