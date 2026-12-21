@@ -120,7 +120,8 @@ cp .env.example .env
 ```
 
 **4. Build and test the ROS packages** inside a `ros:jazzy` container, from
-the repo root:
+the repo root. This step works once `src/` is on `main`; until then, run it
+on a branch that has `src/`.
 
 ```bash
 docker run -it --rm -v "$PWD":/ws -w /ws ros:jazzy bash
@@ -130,6 +131,7 @@ Then, inside the container:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
+apt-get update
 rosdep update --rosdistro jazzy && rosdep install --from-paths src --ignore-src -y
 colcon build --base-paths src
 colcon test --base-paths src && colcon test-result --verbose

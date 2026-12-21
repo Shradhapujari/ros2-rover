@@ -20,10 +20,12 @@ jobs:
           fetch-depth: 0
       - name: Check docs were updated or confirmed
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_BODY: ${{ github.event.pull_request.body }}
+        # The checkout is the PR's merge commit. Its first parent is the
+        # current tip of the base branch, so this lists only this PR's
+        # changes, even when the base has moved since the PR was opened.
         run: |
-          changed=$(git diff --name-only "$BASE_SHA"...HEAD)
+          changed=$(git diff --name-only HEAD^1 HEAD)
           code=$(grep -E '^(src/|firmware/|docker/|Dockerfile|scripts/|\.github/workflows/)' <<<"$changed" || true)
           docs=$(grep -E '^(README|ARCHITECTURE)\.md$' <<<"$changed" || true)
           if [ -z "$code" ]; then echo "No code changes."; exit 0; fi
