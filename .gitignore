@@ -42,3 +42,9 @@ wandb/
 .idea/
 *.swp
 .DS_Store
+
+# planning-with-files scratch at the repo root (personal skill, never committed)
+/task_plan.md
+/findings.md
+/progress.md
+/.planning/

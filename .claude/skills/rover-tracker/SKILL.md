@@ -32,3 +32,4 @@ Don't duplicate: NOW.md holds one line per item and links the issue, branch or h
 2. **Task moves** (starts, finishes, blocks): edit NOW.md right away, not at the end.
 3. **Session end:** NOW.md matches reality, then write the handoff.md entry as usual.
 4. Before a 3+ step task: write the steps under the Doing item as a checklist and tick them as you go.
+5. Coding task with 5+ tool calls, if you have the `planning-with-files` skill installed (personal and optional, not in this repo): use it too. Its `task_plan.md` / `findings.md` / `progress.md` (or `.planning/`) are the session's scratch memory and are git-ignored. When the task finishes, carry the outcome to NOW.md and handoff.md; the scratch files are not the record. Its `allowed-tools` line lets Bash run without asking once it is invoked, so a motor command still waits for SP to confirm the rover is clear and powered correctly.
